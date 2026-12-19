@@ -12,7 +12,7 @@ st.markdown("""
 .hero{background:linear-gradient(135deg,#123c2e,#1d6a4a 60%,#c9a24b);color:white;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(18,60,46,.25);margin-bottom:16px}
 .hero h1{color:white;margin:4px 0}.hero p{margin:0;opacity:.95}
 [data-testid="stMetric"]{background:white;border:1px solid #e4dcc8;border-top:4px solid #c9a24b;border-radius:16px;padding:14px}
-.stButton>button,.stDownloadButton>button{background:white;color:#17352b;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:72px;font-size:13px;line-height:1.25;white-space:normal}
+.stButton>button,.stDownloadButton>button{background:white;color:#17352b;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:56px;font-size:13px;line-height:1.25;white-space:normal}
 .stButton>button:hover,.stDownloadButton>button:hover{background:#14532d;color:white}
 [data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
 .stTabs [data-baseweb="tab-list"]{gap:8px;flex-wrap:wrap}
@@ -261,18 +261,23 @@ with order_tab:
             st.session_state.selected_table = move_to
             st.rerun()
         act3.info(f"Split Table: bill {guest_count} जनामा बाँड्दा प्रति व्यक्ति हिसाब Bill tab मा देखिन्छ।")
-        st.subheader(f"{table} को Order")
         rows = cart_rows(table)
+        st.markdown(f"<div style='background:#f3f3f3;border:1px solid #ddd;padding:8px'><b>{table}</b> / Order Number: {st.session_state.next_order} / Staff: {waiter}</div>", unsafe_allow_html=True)
+        h1, h2, h3 = st.columns(3)
+        h1.markdown(f"<div style='background:#1d6fb8;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>Covers: {int(guest_count)}</div>", unsafe_allow_html=True)
+        h2.markdown("<div style='background:#1d6fb8;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>Split Table</div>", unsafe_allow_html=True)
+        h3.markdown("<div style='background:#2e9e4f;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>🖨️ Print Bill</div>", unsafe_allow_html=True)
         if rows.empty:
             st.info("अहिले order खाली छ। माथि item थिच्नुहोस्।")
         else:
+            html_rows = "".join(f"<tr><td style='color:#1d6fb8'>{r['Item']}</td><td>{int(r['Qty'])}</td><td>{r['Price']:.2f}</td><td>{r['Total']:.2f}</td></tr>" for _, r in rows.iterrows())
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:white'><tr style='color:#555'><th align='left'>Item Name</th><th>QTY</th><th>Price</th><th>Subtotal</th></tr>{html_rows}</table>", unsafe_allow_html=True)
             for _, row in rows.iterrows():
-                a, b, c, d, e = st.columns([4, 1, 1, 2, 1])
-                a.write(f"**{row['Item']}** × {row['Qty']}")
-                b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1))
-                c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1))
-                d.write(f"QAR {row['Total']:.2f}")
-                if e.button("❌", key=f"delete_{table}_{row['Item']}"):
+                a, b, c, e = st.columns(4)
+                a.write(row["Item"])
+                b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1), use_container_width=True)
+                c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1), use_container_width=True)
+                if e.button("❌", key=f"delete_{table}_{row['Item']}", use_container_width=True):
                     st.session_state.carts[table].pop(row["Item"], None)
                     st.rerun()
             st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
