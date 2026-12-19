@@ -225,30 +225,32 @@ with order_tab:
         guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
-        with st.expander("📁 🥩 Steak Modification", expanded=False):
-            cooking = st.radio("* Meat Cooking", ["Blue", "Rare", "Medium Rare", "Medium", "Medium Well", "Well Done"], index=3, horizontal=True)
-            platter = st.radio("* Platter", ["Single", "Double A", "Double B", "Double C", "Triple"], horizontal=True)
         categories = ["FOOD MENU", "BEVERAGES", "DESSERTS", "ZERO ITEMS"]
-        if "menu_category" not in st.session_state:
-            st.session_state.menu_category = "FOOD MENU"
-        fcols = st.columns(3)
-        for i, cat in enumerate(categories):
-            with fcols[i % 3]:
-                if st.button(f"📁 {cat}", key=f"folder_{cat}", use_container_width=True):
-                    st.session_state.menu_category = cat
-                    st.rerun()
-        category = st.session_state.menu_category
-        st.caption(f"📂 {category}")
-        shown = menu[menu["Available"] == True]
-        if search:
-            shown = shown[shown["Item"].str.contains(search, case=False, na=False)]
-        shown = shown[(shown["Category"] == category) | ((category == "BEVERAGES") & (shown["Category"] == "DRINKS"))]
-        cols = st.columns(3)
-        for i, (_, row) in enumerate(shown.iterrows()):
-            with cols[i % 3]:
-                item_name = row["Item"] + (f" ({cooking} · {platter})" if str(row["Item"]).startswith("Beef") else "")
-                st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}",
-                          on_click=add_item, args=(table, item_name, row["Price"]), use_container_width=True)
+        for cat in categories:
+            with st.expander(f"📁 {cat}", expanded=False):
+                shown = menu[menu["Available"] == True]
+                shown = shown[(shown["Category"] == cat) | ((cat == "BEVERAGES") & (shown["Category"] == "DRINKS"))]
+                if search:
+                    shown = shown[shown["Item"].str.contains(search, case=False, na=False)]
+                cols = st.columns(3)
+                for i, (_, row) in enumerate(shown.iterrows()):
+                    with cols[i % 3]:
+                        if str(row["Item"]).startswith("Beef"):
+                            if st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}", use_container_width=True):
+                                st.session_state.pending_beef = (row["Item"], float(row["Price"]))
+                                st.rerun()
+                        else:
+                            st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}",
+                                      on_click=add_item, args=(table, row["Item"], row["Price"]), use_container_width=True)
+                if cat == "FOOD MENU" and st.session_state.get("pending_beef"):
+                    beef_name, beef_price = st.session_state.pending_beef
+                    st.write(f"**🥩 {beef_name} — Steak Modification**")
+                    cooking = st.radio("* Meat Cooking", ["Blue", "Rare", "Medium Rare", "Medium", "Medium Well", "Well Done"], index=3, horizontal=True, key="cook_pick")
+                    platter = st.radio("* Platter", ["Single", "Double A", "Double B", "Double C", "Triple"], horizontal=True, key="platter_pick")
+                    if st.button("✔ Add modifiers", type="primary", use_container_width=True):
+                        add_item(table, f"{beef_name} ({cooking} · {platter})", beef_price)
+                        st.session_state.pending_beef = None
+                        st.rerun()
         act1, act2, act3 = st.columns(3)
         move_to = act1.selectbox("Move Order to", [t for t in TABLES if t != table], key=f"move_{table}")
         if act2.button("↔️ Move Order"):
