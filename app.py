@@ -177,24 +177,25 @@ with order_tab:
     top2.subheader("Entrecôte Café de Paris - Msheireb · Dine-In")
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
-    section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
-    if section == "Takeaway / Delivery":
-        choices = ["Takeaway", "Delivery"]
-    else:
-        choices = [f"{section} · Table {number}" for number in SECTIONS[section]]
-    grid = st.columns(6)
-    for i, choice in enumerate(choices):
-        occupied = bool(st.session_state.carts.get(choice))
-        label = choice.split("Table ")[-1] if "Table " in choice else choice
-        status_icon = '🟠' if occupied else ('⚪' if choice in st.session_state.reserved_tables else '🟢')
-        with grid[i % 6]:
-            if st.button(f"{status_icon} {label}", key=f"table_{choice}", use_container_width=True):
-                st.session_state.selected_table = choice
-                st.session_state.show_menu = True
-                st.rerun()
-    with st.expander("🪑 View Floor Plan"):
-        for name, numbers in SECTIONS.items():
-            st.write(f"**{name}:** " + " · ".join(numbers))
+    if not st.session_state.get("show_menu"):
+        section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
+        if section == "Takeaway / Delivery":
+            choices = ["Takeaway", "Delivery"]
+        else:
+            choices = [f"{section} · Table {number}" for number in SECTIONS[section]]
+        grid = st.columns(6)
+        for i, choice in enumerate(choices):
+            occupied = bool(st.session_state.carts.get(choice))
+            label = choice.split("Table ")[-1] if "Table " in choice else choice
+            status_icon = '🟠' if occupied else ('⚪' if choice in st.session_state.reserved_tables else '🟢')
+            with grid[i % 6]:
+                if st.button(f"{status_icon} {label}", key=f"table_{choice}", use_container_width=True):
+                    st.session_state.selected_table = choice
+                    st.session_state.show_menu = True
+                    st.rerun()
+        with st.expander("🪑 View Floor Plan"):
+            for name, numbers in SECTIONS.items():
+                st.write(f"**{name}:** " + " · ".join(numbers))
     table = st.session_state.selected_table
     st.success(f"छानेको Table: {table} · 🟢 खाली · 🟠 order भएको · ⚪ reserved")
     if st.session_state.get("show_menu"):
