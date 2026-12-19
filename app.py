@@ -20,12 +20,19 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 DEFAULT_MENU = [
-    ["Starters", "Chicken Momo", 35, True], ["Starters", "Veg Momo", 28, True],
-    ["Starters", "Chicken Wings", 42, True], ["Main", "Chicken Biryani", 55, True],
-    ["Main", "Mutton Biryani", 75, True], ["Main", "Grilled Chicken", 68, True],
-    ["Main", "Pasta Alfredo", 58, True], ["Main", "Burger", 45, True],
-    ["Drinks", "Coke", 12, True], ["Drinks", "Fresh Juice", 22, True],
-    ["Drinks", "Coffee", 18, True], ["Dessert", "Cheesecake", 32, True],
+    ["FOOD MENU", "Beef Australian Angus", 299, True],
+    ["FOOD MENU", "Beef New Zealand", 0, True],
+    ["FOOD MENU", "Beef Wagyu 7+", 0, True],
+    ["FOOD MENU", "Beef Wagyu 9+", 0, True],
+    ["FOOD MENU", "Butter Sauce", 0, True],
+    ["FOOD MENU", "Portion Butter Sauce", 0, True],
+    ["FOOD MENU", "Portion French Fries", 0, True],
+    ["FOOD MENU", "Portion Green Salad", 0, True],
+    ["FOOD MENU", "Salad & Fries", 65, True],
+    ["FOOD MENU", "Used Cooking Oil", 0, True],
+    ["DRINKS", "Evian Large", 32, True],
+    ["EXTRAS", "A Pick Up", 0, True],
+    ["EXTRAS", "Brown Bread", 0, True],
 ]
 SECTIONS = {
     "Section 1": [str(i) for i in range(1, 19)],
@@ -95,32 +102,52 @@ with order_tab:
     st.success(f"छानेको Table: {table}")
     c2, c3 = st.columns(2)
     waiter = c2.text_input("Waiter को नाम", value="Binod")
-    guest_count = c3.number_input("Guest कति जना?", 1, 50, 2)
+    guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
     menu = st.session_state.menu
+    search = st.text_input("🔎 Search Menu Item")
+    with st.expander("🥩 Steak modifiers (Beef item का लागि)", expanded=True):
+        cooking = st.radio("* Meat Cooking", ["Blue", "Rare", "Medium Rare", "Medium", "Medium Well", "Well Done"], index=3, horizontal=True)
+        platter = st.radio("* Platter", ["Single", "Double A", "Double B", "Double C", "Triple"], horizontal=True)
     categories = ["सबै"] + sorted(menu["Category"].dropna().unique().tolist())
     category = st.radio("Category", categories, horizontal=True)
     shown = menu[menu["Available"] == True]
+    if search:
+        shown = shown[shown["Item"].str.contains(search, case=False, na=False)]
     if category != "सबै":
         shown = shown[shown["Category"] == category]
     cols = st.columns(4)
     for i, (_, row) in enumerate(shown.iterrows()):
         with cols[i % 4]:
+            item_name = row["Item"] + (f" ({cooking} · {platter})" if str(row["Item"]).startswith("Beef") else "")
             st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}",
-                      on_click=add_item, args=(table, row["Item"], row["Price"]), use_container_width=True)
+                      on_click=add_item, args=(table, item_name, row["Price"]), use_container_width=True)
+    act1, act2, act3 = st.columns(3)
+    move_to = act1.selectbox("Move Order to", [t for t in TABLES if t != table], key=f"move_{table}")
+    if act2.button("↔️ Move Order"):
+        for item, data in st.session_state.carts[table].items():
+            target = st.session_state.carts[move_to]
+            target[item] = {"qty": target.get(item, {"qty": 0})["qty"] + data["qty"], "price": data["price"]}
+        st.session_state.carts[table] = {}
+        st.session_state.selected_table = move_to
+        st.rerun()
+    act3.info(f"Split Table: bill {guest_count} जनामा बाँड्दा प्रति व्यक्ति हिसाब Bill tab मा देखिन्छ।")
     st.subheader(f"{table} को Order")
     rows = cart_rows(table)
     if rows.empty:
         st.info("अहिले order खाली छ। माथि item थिच्नुहोस्।")
     else:
         for _, row in rows.iterrows():
-            a, b, c, d = st.columns([4, 1, 1, 2])
+            a, b, c, d, e = st.columns([4, 1, 1, 2, 1])
             a.write(f"**{row['Item']}** × {row['Qty']}")
             b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1))
             c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1))
             d.write(f"QAR {row['Total']:.2f}")
+            if e.button("❌", key=f"delete_{table}_{row['Item']}"):
+                st.session_state.carts[table].pop(row["Item"], None)
+                st.rerun()
         st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
-        note = st.text_input("Kitchen note (पिरो / नपिरो / allergy)", key=f"note_{table}")
-        if st.button("👨‍🍳 Kitchen मा पठाउनुहोस्", type="primary"):
+        note = st.text_input("📝 Add Notes / Kitchen note", key=f"note_{table}")
+        if st.button("✔ Update / Kitchen मा पठाउनुहोस्", type="primary"):
             st.session_state.orders.append({
                 "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
                 "Table": table, "Waiter": waiter, "Guests": int(guest_count),
@@ -162,6 +189,8 @@ with bill_tab:
         a, b, c, d = st.columns(4)
         a.metric("Subtotal", f"{subtotal:.2f}"); b.metric("Discount", f"-{discount:.2f}")
         c.metric("Service", f"{service:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
+        split_people = st.number_input("Split Table / कति जनामा बाँड्ने?", 1, 50, 2)
+        st.metric("प्रति व्यक्ति तिर्ने", f"QAR {grand/split_people:.2f}")
         payment = st.radio("Payment तरिका", ["Cash", "Card", "QR"], horizontal=True)
         paid = st.number_input("Customer ले दिएको QAR", 0.0, value=float(grand))
         st.metric("फिर्ता दिने / Change", f"QAR {max(paid-grand,0):.2f}")
@@ -208,4 +237,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 102 Table View")
+st.caption("Restaurant POS - Binod · Lesson 103 Sapaad style menu modifiers")
