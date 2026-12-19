@@ -225,21 +225,32 @@ with bill_tab:
         c.metric("Service", f"{service:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
         split_people = st.number_input("Split Table / कति जनामा बाँड्ने?", 1, 50, 2)
         st.metric("प्रति व्यक्ति तिर्ने", f"QAR {grand/split_people:.2f}")
-        payment = st.radio("Payment तरिका", ["Cash", "Card", "QR"], horizontal=True)
-        paid = st.number_input("Customer ले दिएको QAR", 0.0, value=float(grand))
-        st.metric("फिर्ता दिने / Change", f"QAR {max(paid-grand,0):.2f}")
+        st.subheader("💳 Payment System")
+        st.caption("एउटै bill Cash + Card + QR मिलाएर पनि तिर्न मिल्छ।")
+        p1, p2, p3 = st.columns(3)
+        cash_paid = p1.number_input("💵 Cash QAR", 0.0, value=0.0)
+        card_paid = p2.number_input("💳 Card QAR", 0.0, value=0.0)
+        qr_paid = p3.number_input("📱 QR QAR", 0.0, value=0.0)
+        paid = cash_paid + card_paid + qr_paid
+        payment = " + ".join(name for name, amount in [("Cash", cash_paid), ("Card", card_paid), ("QR", qr_paid)] if amount > 0) or "No payment"
+        m1, m2, m3 = st.columns(3)
+        m1.metric("तिरेको जम्मा", f"QAR {paid:.2f}")
+        m2.metric("बाँकी / Balance", f"QAR {max(grand-paid,0):.2f}")
+        m3.metric("फिर्ता दिने / Change", f"QAR {max(paid-grand,0):.2f}")
         if paid < grand:
-            st.error("पैसा पुगेन।")
+            st.error("पैसा पुगेन, balance बाँकी छ।")
+        else:
+            st.success("Payment पूरा भयो ✅")
         receipt = (f"Restaurant POS\n{table}\n" +
                    "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
-                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nPayment: {payment}")
+                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\nCard {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}")
         st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
         if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
             st.session_state.sales.append({
                 "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
                 "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in rows.itertuples()),
                 "Subtotal": subtotal, "Discount": discount, "Service": service,
-                "Tips": tips, "Total": grand, "Payment": payment})
+                "Tips": tips, "Total": grand, "Payment": payment, "Cash": cash_paid, "Card": card_paid, "QR": qr_paid, "Staff": current_user})
             st.session_state.carts[table] = {}
             st.success("Payment save भयो, table खाली भयो ✅")
             st.rerun()
@@ -253,8 +264,8 @@ with report_tab:
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("जम्मा बिक्री", f"QAR {sales['Total'].sum():.2f}")
         c2.metric("Bill संख्या", len(sales))
-        c3.metric("Cash", f"QAR {sales.loc[sales.Payment=='Cash','Total'].sum():.2f}")
-        c4.metric("Card / QR", f"QAR {sales.loc[sales.Payment!='Cash','Total'].sum():.2f}")
+        c3.metric("Cash", f"QAR {sales.get('Cash', pd.Series(dtype=float)).sum():.2f}")
+        c4.metric("Card / QR", f"QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}")
         st.dataframe(sales, hide_index=True, use_container_width=True)
         buffer = io.BytesIO()
         with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
@@ -276,4 +287,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 104 Sapaad style staff login")
+st.caption("Restaurant POS - Binod · Lesson 105 payment system split cash card QR")
