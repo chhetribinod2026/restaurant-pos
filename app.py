@@ -75,10 +75,42 @@ def change_qty(table, item, change):
         if cart[item]["qty"] <= 0:
             del cart[item]
 
+USERS = {
+    "Service": {"pin": "1111", "role": "Service"},
+    "Cashier": {"pin": "2222", "role": "Cashier"},
+    "Kitchen": {"pin": "3333", "role": "Kitchen"},
+    "Manager": {"pin": "9999", "role": "Manager"},
+}
+if "current_user" not in st.session_state:
+    st.session_state.current_user = None
+if "login_history" not in st.session_state:
+    st.session_state.login_history = []
+if not st.session_state.current_user:
+    st.subheader("🔐 Staff Login")
+    st.caption("Sapaad style: staff छान्नुहोस्, आफ्नो PIN हाल्नुहोस्। Demo PIN: Service 1111, Cashier 2222, Kitchen 3333, Manager 9999 — पछि change गर्नुपर्छ।")
+    login_user = st.selectbox("Staff / Username", list(USERS))
+    login_pin = st.text_input("PIN / Password", type="password")
+    if st.button("Login", type="primary"):
+        if login_pin == USERS[login_user]["pin"]:
+            st.session_state.current_user = login_user
+            st.session_state.login_history.append({"Time": datetime.datetime.now().strftime("%H:%M"), "Staff": login_user, "Role": USERS[login_user]["role"]})
+            st.rerun()
+        else:
+            st.error("PIN मिलेन।")
+    st.stop()
+current_user = st.session_state.current_user
+current_role = USERS[current_user]["role"]
+top_a, top_b = st.columns([4, 1])
+top_a.write(f"### Hi, {current_user}! · {current_role}")
+if top_b.button("Logout"):
+    st.session_state.current_user = None
+    st.rerun()
+
 order_tab, kitchen_tab, bill_tab, report_tab, menu_tab = st.tabs(
     ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "🍽️ Menu Setup"])
 
 with order_tab:
+    if current_role not in ("Service", "Manager"): st.warning("यो role लाई Order permission छैन।")
     top1, top2 = st.columns([1, 3])
     if top1.button("🔄 Reload"):
         st.rerun()
@@ -101,7 +133,7 @@ with order_tab:
     table = st.session_state.selected_table
     st.success(f"छानेको Table: {table}")
     c2, c3 = st.columns(2)
-    waiter = c2.text_input("Waiter को नाम", value="Binod")
+    waiter = c2.text_input("Waiter को नाम", value=current_user)
     guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
     menu = st.session_state.menu
     search = st.text_input("🔎 Search Menu Item")
@@ -157,6 +189,7 @@ with order_tab:
             st.success("Order kitchen मा गयो ✅")
 
 with kitchen_tab:
+    if current_role not in ("Kitchen", "Service", "Manager"): st.warning("यो role लाई Kitchen permission छैन।")
     st.subheader("👨‍🍳 Kitchen Orders")
     if not st.session_state.orders:
         st.info("Kitchen मा order छैन।")
@@ -172,6 +205,7 @@ with kitchen_tab:
             st.session_state.orders[i]["Status"] = status
 
 with bill_tab:
+    if current_role not in ("Cashier", "Manager"): st.warning("यो role लाई Payment permission छैन।")
     table = st.selectbox("Bill को Table", TABLES, index=TABLES.index(st.session_state.selected_table), key="bill_table")
     rows = cart_rows(table)
     if rows.empty:
@@ -211,6 +245,7 @@ with bill_tab:
             st.rerun()
 
 with report_tab:
+    if current_role not in ("Cashier", "Manager"): st.warning("यो role लाई Report permission छैन।")
     sales = pd.DataFrame(st.session_state.sales)
     if sales.empty:
         st.info("आजको sale अझै छैन।")
@@ -225,9 +260,13 @@ with report_tab:
         with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
             sales.to_excel(writer, sheet_name="Daily Sales", index=False)
         st.download_button("📥 Daily report Excel", buffer.getvalue(), file_name="daily-pos-report.xlsx")
+    if st.session_state.login_history:
+        st.subheader("Staff Login History")
+        st.dataframe(pd.DataFrame(st.session_state.login_history), hide_index=True)
     st.caption("अहिले data app खुलेको बेला मात्र रहन्छ। दिन सकिँदा Excel download गरेर राख्नुहोस्।")
 
 with menu_tab:
+    if current_role != "Manager": st.warning("Menu setup Manager ले मात्र change गर्न सक्छ।")
     st.subheader("🍽️ Menu Setup")
     st.caption("Item, मूल्य र Available आफै मिलाउनुहोस्। नयाँ row पनि थप्न मिल्छ।")
     edited = st.data_editor(st.session_state.menu, num_rows="dynamic", hide_index=True,
@@ -237,4 +276,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 103 Sapaad style menu modifiers")
+st.caption("Restaurant POS - Binod · Lesson 104 Sapaad style staff login")
