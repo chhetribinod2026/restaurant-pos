@@ -31,8 +31,9 @@ DEFAULT_MENU = [
     ["FOOD MENU", "Salad & Fries", 65, True],
     ["FOOD MENU", "Used Cooking Oil", 0, True],
     ["DRINKS", "Evian Large", 32, True],
-    ["EXTRAS", "A Pick Up", 0, True],
-    ["EXTRAS", "Brown Bread", 0, True],
+    ["ZERO ITEMS", "A Pick Up", 0, True],
+    ["ZERO ITEMS", "Brown Bread", 0, True],
+    ["DESSERTS", "Cheesecake", 0, True],
 ]
 SECTIONS = {
     "Section 1": [str(i) for i in range(1, 19)],
@@ -51,6 +52,8 @@ if "sales" not in st.session_state:
     st.session_state.sales = []
 if "next_order" not in st.session_state:
     st.session_state.next_order = 101
+if "reserved_tables" not in st.session_state:
+    st.session_state.reserved_tables = set()
 if "selected_table" not in st.session_state:
     st.session_state.selected_table = TABLES[0]
 
@@ -124,14 +127,21 @@ with order_tab:
     for i, choice in enumerate(choices):
         occupied = bool(st.session_state.carts.get(choice))
         label = choice.split("Table ")[-1] if "Table " in choice else choice
+        status_icon = '🟠' if occupied else ('⚪' if choice in st.session_state.reserved_tables else '🟢')
         with grid[i % 6]:
-            if st.button(f"{'🟠' if occupied else '🟢'} {label}", key=f"table_{choice}", use_container_width=True):
+            if st.button(f"{status_icon} {label}", key=f"table_{choice}", use_container_width=True):
                 st.session_state.selected_table = choice
     with st.expander("🪑 View Floor Plan"):
         for name, numbers in SECTIONS.items():
             st.write(f"**{name}:** " + " · ".join(numbers))
     table = st.session_state.selected_table
-    st.success(f"छानेको Table: {table}")
+    st.success(f"छानेको Table: {table} · 🟢 खाली · 🟠 order भएको · ⚪ reserved")
+    if st.button("⚪ Reserved / खाली गर्नुहोस्"):
+        if table in st.session_state.reserved_tables:
+            st.session_state.reserved_tables.remove(table)
+        else:
+            st.session_state.reserved_tables.add(table)
+        st.rerun()
     c2, c3 = st.columns(2)
     waiter = c2.text_input("Waiter को नाम", value=current_user)
     guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
@@ -225,6 +235,12 @@ with bill_tab:
         c.metric("Service", f"{service:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
         split_people = st.number_input("Split Table / कति जनामा बाँड्ने?", 1, 50, 2)
         st.metric("प्रति व्यक्ति तिर्ने", f"QAR {grand/split_people:.2f}")
+        with st.expander("🖨️ Print Bill Preview", expanded=True):
+            preview = rows[["Item", "Qty", "Price"]].copy()
+            st.dataframe(preview, hide_index=True, use_container_width=True)
+            st.write(f"SUB TOTAL: {subtotal:.2f}")
+            st.markdown(f"### TOTAL QAR {grand:.2f}")
+            st.write("Split Bill: " + " · ".join(f"Person {i+1}: QAR {grand/split_people:.2f}" for i in range(int(split_people))))
         st.subheader("💳 Payment System")
         st.caption("एउटै bill Cash + Card + QR मिलाएर पनि तिर्न मिल्छ।")
         p1, p2, p3 = st.columns(3)
@@ -245,6 +261,11 @@ with bill_tab:
                    "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
                    f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\nCard {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}")
         st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
+        bill_html = "<html><head><meta charset='utf-8'><style>body{font-family:Arial;max-width:420px;margin:auto}table{width:100%}td,th{padding:6px;border-bottom:1px solid #ddd}.total{font-size:22px;font-weight:bold;text-align:right}</style></head><body>"
+        bill_html += f"<h2>Entrecôte Café de Paris - Msheireb</h2><p>{table} · Staff: {current_user}</p><table><tr><th>Item Name</th><th>QTY</th><th>Price</th></tr>"
+        bill_html += "".join(f"<tr><td>{r.Item}</td><td>{r.Qty}</td><td>{r.Price:.2f}</td></tr>" for r in rows.itertuples())
+        bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · Card {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
+        st.download_button("🖨️ Print Bill", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
         if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
             st.session_state.sales.append({
                 "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
@@ -287,4 +308,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 105 payment system split cash card QR")
+st.caption("Restaurant POS - Binod · Lesson 106 print bill preview split")
