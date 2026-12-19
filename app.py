@@ -35,6 +35,34 @@ DEFAULT_MENU = [
     ["ZERO ITEMS", "A Pick Up", 0, True],
     ["ZERO ITEMS", "Brown Bread", 0, True],
     ["DESSERTS", "Cheesecake", 0, True],
+    ["FOOD MENU", "Entrecote Steak", 0, True], ["FOOD MENU", "Entrecote Ribeye Steak", 0, True],
+    ["FOOD MENU", "Entrecote Fillet Steak", 0, True], ["FOOD MENU", "Entrecote Lamb Steak", 0, True],
+    ["FOOD MENU", "Entrecote Chicken Steak", 0, True], ["FOOD MENU", "Entrecote Salmon Steak", 0, True],
+    ["FOOD MENU", "Entrecote Beef Burger", 0, True], ["FOOD MENU", "Entrecote Chicken Burger", 0, True],
+    ["FOOD MENU", "Steak Sandwich", 0, True], ["FOOD MENU", "Chicken Sandwich", 0, True],
+    ["FOOD MENU", "Caesar Salad", 0, True], ["FOOD MENU", "Garden Salad", 0, True],
+    ["FOOD MENU", "Lentil Soup", 0, True], ["FOOD MENU", "Mushroom Soup", 0, True],
+    ["FOOD MENU", "Chicken Cream Soup", 0, True], ["FOOD MENU", "Burrata", 0, True],
+    ["FOOD MENU", "Cheese Selection", 0, True], ["FOOD MENU", "Cheese Platter", 0, True],
+    ["DESSERTS", "Profiteroles", 0, True], ["DESSERTS", "Fondant", 0, True],
+    ["DESSERTS", "Pain Perdu", 0, True], ["DESSERTS", "Ice Cream (1 Scoop)", 0, True],
+    ["DESSERTS", "Ice Cream (2 Scoops)", 0, True], ["DESSERTS", "Millefeuille", 0, True],
+    ["DESSERTS", "Fresh Fruit", 0, True], ["DESSERTS", "Fruit Salad", 0, True],
+    ["DESSERTS", "Gateau", 0, True], ["DESSERTS", "Caramelized Pineapple", 0, True],
+    ["DESSERTS", "Creme Brulee", 0, True], ["DESSERTS", "Entrecote Tiramisu", 0, True],
+    ["DESSERTS", "Lava Cake", 0, True], ["DESSERTS", "Apple Pie", 0, True],
+    ["DESSERTS", "Blueberry Pie", 0, True], ["DESSERTS", "Eclair", 0, True],
+    ["BEVERAGES", "Mocktail", 0, True], ["BEVERAGES", "Soft Drink", 0, True],
+    ["BEVERAGES", "Fresh Juice", 0, True], ["BEVERAGES", "Milkshake", 0, True],
+    ["BEVERAGES", "Mojito", 0, True], ["BEVERAGES", "Cold Coffee", 0, True],
+    ["BEVERAGES", "Tea", 0, True], ["BEVERAGES", "Coffee", 0, True],
+    ["BEVERAGES", "Smoothie", 0, True], ["BEVERAGES", "Iced Tea", 0, True],
+    ["BEVERAGES", "Lemonade", 0, True], ["BEVERAGES", "Cocktail", 0, True],
+    ["ZERO ITEMS", "BUTTER (ZERO)", 0, True], ["ZERO ITEMS", "RANCH SAUCE (ZERO)", 0, True],
+    ["ZERO ITEMS", "MAYO (ZERO)", 0, True], ["ZERO ITEMS", "KETCHUP (ZERO)", 0, True],
+    ["ZERO ITEMS", "MUSTARD (ZERO)", 0, True], ["ZERO ITEMS", "STEAK SAUCE (ZERO)", 0, True],
+    ["ZERO ITEMS", "EXTRA FRIES", 0, True], ["ZERO ITEMS", "SALAD (ZERO)", 0, True],
+    ["ZERO ITEMS", "SALAD WITH WALNUTS (ZERO)", 0, True],
 ]
 SECTIONS = {
     "Section 1": [str(i) for i in range(1, 19)],
@@ -101,6 +129,8 @@ if "purchases" not in st.session_state:
     st.session_state.purchases = []
 if "lpo_counter" not in st.session_state:
     st.session_state.lpo_counter = 1001
+if "customers" not in st.session_state:
+    st.session_state.customers = pd.DataFrame(columns=["Name", "Mobile / Telephone", "Address / Place", "Note"])
 if "login_history" not in st.session_state:
     st.session_state.login_history = []
 if not st.session_state.current_user:
@@ -124,8 +154,8 @@ if top_b.button("Logout"):
     st.session_state.current_user = None
     st.rerun()
 
-order_tab, kitchen_tab, bill_tab, report_tab, inventory_tab, supplier_tab, purchase_tab, menu_tab = st.tabs(
-    ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "📦 Inventory", "🏢 Supplier", "🧾 Purchase / LPO", "🍽️ Menu Setup"])
+order_tab, kitchen_tab, bill_tab, report_tab, inventory_tab, supplier_tab, purchase_tab, call_tab, menu_tab = st.tabs(
+    ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "📦 Inventory", "🏢 Supplier", "🧾 Purchase / LPO", "📞 Call Center / CRM", "🍽️ Menu Setup"])
 
 with order_tab:
     if current_role not in ("Service", "Manager"): st.warning("यो role लाई Order permission छैन।")
@@ -133,6 +163,8 @@ with order_tab:
     if top1.button("🔄 Reload"):
         st.rerun()
     top2.subheader("Entrecôte Café de Paris - Msheireb · Dine-In")
+    running_count = sum(1 for cart in st.session_state.carts.values() if cart)
+    st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
     section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
     if section == "Takeaway / Delivery":
         choices = ["Takeaway", "Delivery"]
@@ -242,12 +274,16 @@ with bill_tab:
         discount_pct = c1.number_input("Discount %", 0.0, 100.0, 0.0)
         service_pct = c2.number_input("Service charge %", 0.0, 30.0, 0.0)
         tips = c3.number_input("Tips QAR", 0.0, value=0.0)
-        discount = subtotal * discount_pct / 100
+        d1, d2 = st.columns(2)
+        discount_qar = d1.number_input("Discount QAR / Fixed", 0.0, value=0.0)
+        tax_pct = d2.number_input("Tax %", 0.0, 30.0, 0.0)
+        discount = min(subtotal, subtotal * discount_pct / 100 + discount_qar)
         service = (subtotal - discount) * service_pct / 100
-        grand = subtotal - discount + service + tips
+        tax = (subtotal - discount) * tax_pct / 100
+        grand = subtotal - discount + service + tax + tips
         a, b, c, d = st.columns(4)
         a.metric("Subtotal", f"{subtotal:.2f}"); b.metric("Discount", f"-{discount:.2f}")
-        c.metric("Service", f"{service:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
+        c.metric("Service + Tax", f"{service+tax:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
         split_people = st.number_input("Split Table / कति जनामा बाँड्ने?", 1, 50, 2)
         st.metric("प्रति व्यक्ति तिर्ने", f"QAR {grand/split_people:.2f}")
         with st.expander("🖨️ Print Bill Preview", expanded=True):
@@ -438,6 +474,34 @@ with purchase_tab:
                             "Reorder Level": 0, "Cost QAR": purchase["Price QAR"], "Supplier": purchase["Supplier"]}])], ignore_index=True)
             st.success("सामान Inventory मा add भयो ✅")
             st.rerun()
+
+
+with call_tab:
+    st.subheader("📞 Call Center / CRM")
+    st.caption("Customer को Mobile / Telephone Number हालेर search गर्नुहोस्।")
+    search_number = st.text_input("Enter Customer Mobile or Telephone Number")
+    if search_number:
+        found = st.session_state.customers[st.session_state.customers["Mobile / Telephone"].astype(str).str.contains(search_number, na=False)]
+        if found.empty:
+            st.info("Customer भेटिएन, तल नयाँ add गर्नुहोस्।")
+        else:
+            st.dataframe(found, hide_index=True, use_container_width=True)
+    with st.form("add_customer"):
+        cust_name = st.text_input("Customer नाम")
+        cust_phone = st.text_input("Mobile / Telephone", value=search_number)
+        cust_place = st.text_input("Address / Place / ठाउँ")
+        cust_note = st.text_input("Note")
+        if st.form_submit_button("➕ Customer Add गर्नुहोस्"):
+            if cust_name and cust_phone:
+                st.session_state.customers = pd.concat([st.session_state.customers, pd.DataFrame([{
+                    "Name": cust_name, "Mobile / Telephone": cust_phone,
+                    "Address / Place": cust_place, "Note": cust_note}])], ignore_index=True)
+                st.success("Customer add भयो ✅")
+                st.rerun()
+            else:
+                st.error("नाम र number चाहिन्छ।")
+    if not st.session_state.customers.empty:
+        st.dataframe(st.session_state.customers, hide_index=True, use_container_width=True)
 
 
 with menu_tab:
