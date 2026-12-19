@@ -318,11 +318,11 @@ with order_tab:
                 st.rerun()
             with st.expander("📁 🧾 Bill / Print / Settle", expanded=False):
                 total_bill = float(rows["Total"].sum())
-                for _, r in rows.iterrows():
-                    st.write(f"{r['Item']} × {r['Qty']} — QAR {r['Total']:.2f}")
-                st.metric("TOTAL QAR", f"{total_bill:.2f}")
+                bill_rows = "".join(f"<tr><td>{r['Item']}</td><td>{int(r['Qty'])}</td><td align='right'>{r['Total']:.0f}</td></tr>" for _, r in rows.iterrows())
+                st.markdown(f"<div style='background:white;border:1px solid #ddd;border-radius:10px;padding:12px'><table style='width:100%'><tr style='color:#666'><th align='left'>Item Name</th><th>QTY</th><th align='right'>Price</th></tr>{bill_rows}</table><hr><div align='right'>SUB TOTAL&nbsp;&nbsp; {total_bill:.2f}</div><div align='right'><b>TOTAL&nbsp;&nbsp; QAR {total_bill:.2f}</b></div></div>", unsafe_allow_html=True)
+                st.caption(f"Split Bill: प्रति व्यक्ति QAR {total_bill/max(int(guest_count),1):.2f}")
                 bill_text = "\n".join([f"{table}", *[f"{r['Item']} x{r['Qty']}  QAR {r['Total']:.2f}" for _, r in rows.iterrows()], f"TOTAL QAR {total_bill:.2f}"])
-                if st.download_button("🖨️ Print Bill", bill_text, file_name="bill.txt", use_container_width=True):
+                if st.download_button("Print", bill_text, file_name="bill.txt", use_container_width=True):
                     st.session_state.printed_tables.add(table)
                 pay1, pay2, pay3 = st.columns(3)
                 cash_amt = pay1.number_input("Cash", 0.0, step=1.0, key=f"cash_{table}")
@@ -411,7 +411,7 @@ with bill_tab:
         bill_html += f"<h2>Entrecôte Café de Paris - Msheireb</h2><p>{table} · Staff: {current_user}</p><table><tr><th>Item Name</th><th>QTY</th><th>Price</th></tr>"
         bill_html += "".join(f"<tr><td>{r.Item}</td><td>{r.Qty}</td><td>{r.Price:.2f}</td></tr>" for r in rows.itertuples())
         bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · {card_type} {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
-        st.download_button("🖨️ Print Bill", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
+        st.download_button("Print", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
         if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
             st.session_state.sales.append({
                 "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
