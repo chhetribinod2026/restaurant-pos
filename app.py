@@ -12,7 +12,7 @@ st.markdown("""
 .hero{background:linear-gradient(135deg,#123c2e,#1d6a4a 60%,#c9a24b);color:white;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(18,60,46,.25);margin-bottom:16px}
 .hero h1{color:white;margin:4px 0}.hero p{margin:0;opacity:.95}
 [data-testid="stMetric"]{background:white;border:1px solid #e4dcc8;border-top:4px solid #c9a24b;border-radius:16px;padding:14px}
-.stButton>button,.stDownloadButton>button{background:white;color:#17352b;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:56px;font-size:13px;line-height:1.25;white-space:normal}
+.stButton>button,.stDownloadButton>button{background:linear-gradient(180deg,#fff7f7,#f2b6b6);color:#333;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:56px;font-size:13px;line-height:1.25;white-space:normal}
 .stButton>button:hover,.stDownloadButton>button:hover{background:#14532d;color:white}
 [data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
 .stTabs [data-baseweb="tab-list"]{gap:8px;flex-wrap:wrap}
@@ -225,6 +225,10 @@ with order_tab:
         guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
+        n1, n2 = st.columns(2)
+        n1.markdown("<div style='background:#f39c2c;color:white;text-align:center;padding:9px;border-radius:6px;font-weight:700'>🏷️ Add Notes</div>", unsafe_allow_html=True)
+        n2.markdown("<div style='background:#1d9bb8;color:white;text-align:center;padding:9px;border-radius:6px;font-weight:700'>+ Discount</div>", unsafe_allow_html=True)
+        st.caption("🏠 Menu Categories")
         categories = ["FOOD MENU", "BEVERAGES", "DESSERTS", "ZERO ITEMS"]
         for cat in categories:
             with st.expander(f"📁 {cat}", expanded=False):
@@ -244,10 +248,26 @@ with order_tab:
                                       on_click=add_item, args=(table, row["Item"], row["Price"]), use_container_width=True)
                 if cat == "FOOD MENU" and st.session_state.get("pending_beef"):
                     beef_name, beef_price = st.session_state.pending_beef
-                    st.write(f"**🥩 {beef_name} — Steak Modification**")
-                    cooking = st.radio("* Meat Cooking", ["Blue", "Rare", "Medium Rare", "Medium", "Medium Well", "Well Done"], index=3, horizontal=True, key="cook_pick")
-                    platter = st.radio("* Platter", ["Single", "Double A", "Double B", "Double C", "Triple"], horizontal=True, key="platter_pick")
-                    if st.button("✔ Add modifiers", type="primary", use_container_width=True):
+                    st.markdown(f"<h3 style='color:#1d8a5f'>{beef_name}</h3>", unsafe_allow_html=True)
+                    if "modifier_tab" not in st.session_state:
+                        st.session_state.modifier_tab = "Meat Cooking"
+                    left, right = st.columns([1, 2])
+                    if left.button("✱ Meat Cooking", use_container_width=True):
+                        st.session_state.modifier_tab = "Meat Cooking"; st.rerun()
+                    if left.button("✱ Platter", use_container_width=True):
+                        st.session_state.modifier_tab = "Platter"; st.rerun()
+                    if st.session_state.modifier_tab == "Meat Cooking":
+                        right.write("**Meat Cooking**\n\nPlease choose 1.")
+                        cooking = right.radio("Meat Cooking", ["Blue", "Rare", "Medium Rare", "Medium", "Medium Well", "Well Done"], index=3, key="cook_pick", label_visibility="collapsed")
+                        platter = st.session_state.get("platter_pick", "Single")
+                    else:
+                        right.write("**Platter**\n\nPlease choose 1.")
+                        platter = right.radio("Platter", ["Single", "Double A", "Double B", "Double C", "Triple"], key="platter_pick", label_visibility="collapsed")
+                        cooking = st.session_state.get("cook_pick", "Medium")
+                    cxl, addb = st.columns(2)
+                    if cxl.button("Cancel", use_container_width=True):
+                        st.session_state.pending_beef = None; st.rerun()
+                    if addb.button("Add modifiers", type="primary", use_container_width=True):
                         add_item(table, f"{beef_name} ({cooking} · {platter})", beef_price)
                         st.session_state.pending_beef = None
                         st.rerun()
