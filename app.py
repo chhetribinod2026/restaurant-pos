@@ -226,8 +226,16 @@ with order_tab:
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
         n1, n2 = st.columns(2)
-        n1.markdown("<div style='background:#f39c2c;color:white;text-align:center;padding:9px;border-radius:6px;font-weight:700'>🏷️ Add Notes</div>", unsafe_allow_html=True)
-        n2.markdown("<div style='background:#1d9bb8;color:white;text-align:center;padding:9px;border-radius:6px;font-weight:700'>+ Discount</div>", unsafe_allow_html=True)
+        if n1.button("🏷️ Add Notes", use_container_width=True):
+            st.session_state[f"show_note_{table}"] = not st.session_state.get(f"show_note_{table}", False)
+        if n2.button("+ Discount", use_container_width=True):
+            st.session_state[f"show_discount_{table}"] = not st.session_state.get(f"show_discount_{table}", False)
+        if st.session_state.get(f"show_note_{table}"):
+            st.text_input("📝 Kitchen / Bar note", key=f"note_{table}")
+        if st.session_state.get(f"show_discount_{table}"):
+            d1, d2 = st.columns(2)
+            d1.number_input("Discount %", 0.0, 100.0, 0.0, key=f"discount_pct_{table}")
+            d2.number_input("Discount QAR", 0.0, value=0.0, key=f"discount_qar_{table}")
         st.caption("🏠 Menu Categories")
         categories = ["FOOD MENU", "BEVERAGES", "DESSERTS", "ZERO ITEMS"]
         for cat in categories:
@@ -285,8 +293,10 @@ with order_tab:
         st.markdown(f"<div style='background:#f3f3f3;border:1px solid #ddd;padding:8px'><b>{table}</b> / Order Number: {st.session_state.next_order} / Staff: {waiter}</div>", unsafe_allow_html=True)
         h1, h2, h3 = st.columns(3)
         h1.markdown(f"<div style='background:#1d6fb8;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>Covers: {int(guest_count)}</div>", unsafe_allow_html=True)
-        h2.markdown("<div style='background:#1d6fb8;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>Split Table</div>", unsafe_allow_html=True)
-        h3.markdown("<div style='background:#2e9e4f;color:white;text-align:center;padding:10px;border-radius:6px;font-weight:700'>🖨️ Print Bill</div>", unsafe_allow_html=True)
+        if h2.button("Split Table", use_container_width=True):
+            st.session_state[f"show_split_{table}"] = not st.session_state.get(f"show_split_{table}", False)
+        if h3.button("🖨️ Print Bill", use_container_width=True):
+            st.session_state[f"show_bill_{table}"] = True
         if rows.empty:
             st.info("अहिले order खाली छ। माथि item थिच्नुहोस्।")
         else:
@@ -301,7 +311,7 @@ with order_tab:
                     st.rerun()
                 c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1), use_container_width=True)
             st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
-            note = st.text_input("📝 Add Notes / Kitchen note", key=f"note_{table}")
+            note = st.session_state.get(f"note_{table}", "")
             if update_clicked:
                 cat_map = {str(r.Item): str(r.Category) for r in menu.itertuples()}
                 for dest, cats in [("👨‍🍳 Kitchen", ("FOOD MENU", "DESSERTS", "ZERO ITEMS")), ("🍸 Bar", ("BEVERAGES", "DRINKS"))]:
@@ -316,10 +326,14 @@ with order_tab:
                 st.session_state.updated_tables.add(table)
                 st.session_state.show_menu = False
                 st.rerun()
-            with st.expander("📁 🧾 Bill / Print / Settle", expanded=False):
-                total_bill = float(rows["Total"].sum())
+            if st.session_state.get(f"show_split_{table}"):
+                st.info(f"Split Table: {int(guest_count)} जना · प्रति व्यक्ति QAR {float(rows['Total'].sum())/max(int(guest_count),1):.2f}")
+            with st.expander("📁 🧾 Bill / Print / Settle", expanded=st.session_state.get(f"show_bill_{table}", False)):
+                sub_total = float(rows["Total"].sum())
+                discount_amt = sub_total * float(st.session_state.get(f"discount_pct_{table}", 0.0)) / 100 + float(st.session_state.get(f"discount_qar_{table}", 0.0))
+                total_bill = max(sub_total - discount_amt, 0.0)
                 bill_rows = "".join(f"<tr><td>{r['Item']}</td><td>{int(r['Qty'])}</td><td align='right'>{r['Total']:.0f}</td></tr>" for _, r in rows.iterrows())
-                st.markdown(f"<div style='background:white;border:1px solid #ddd;border-radius:10px;padding:12px'><table style='width:100%'><tr style='color:#666'><th align='left'>Item Name</th><th>QTY</th><th align='right'>Price</th></tr>{bill_rows}</table><hr><div align='right'>SUB TOTAL&nbsp;&nbsp; {total_bill:.2f}</div><div align='right'><b>TOTAL&nbsp;&nbsp; QAR {total_bill:.2f}</b></div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div style='background:white;border:1px solid #ddd;border-radius:10px;padding:12px'><table style='width:100%'><tr style='color:#666'><th align='left'>Item Name</th><th>QTY</th><th align='right'>Price</th></tr>{bill_rows}</table><hr><div align='right'>SUB TOTAL&nbsp;&nbsp; {sub_total:.2f}</div><div align='right'>Discount&nbsp;&nbsp; -{discount_amt:.2f}</div><div align='right'><b>TOTAL&nbsp;&nbsp; QAR {total_bill:.2f}</b></div></div>", unsafe_allow_html=True)
                 st.caption(f"Split Bill: प्रति व्यक्ति QAR {total_bill/max(int(guest_count),1):.2f}")
                 bill_text = "\n".join([f"{table}", *[f"{r['Item']} x{r['Qty']}  QAR {r['Total']:.2f}" for _, r in rows.iterrows()], f"TOTAL QAR {total_bill:.2f}"])
                 if st.download_button("Print", bill_text, file_name="bill.txt", use_container_width=True):
