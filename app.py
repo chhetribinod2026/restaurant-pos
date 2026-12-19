@@ -247,8 +247,10 @@ with bill_tab:
         cash_paid = p1.number_input("💵 Cash QAR", 0.0, value=0.0)
         card_paid = p2.number_input("💳 Card QAR", 0.0, value=0.0)
         qr_paid = p3.number_input("📱 QR QAR", 0.0, value=0.0)
+        qr_ref = st.text_input("📱 QR Reference / Transaction ID (QR बाट तिरेमा)")
+        card_type = st.radio("Card type", ["Visa", "Mastercard", "American Express", "Other Card"], horizontal=True)
         paid = cash_paid + card_paid + qr_paid
-        payment = " + ".join(name for name, amount in [("Cash", cash_paid), ("Card", card_paid), ("QR", qr_paid)] if amount > 0) or "No payment"
+        payment = " + ".join(name for name, amount in [("Cash", cash_paid), (card_type, card_paid), ("QR", qr_paid)] if amount > 0) or "No payment"
         m1, m2, m3 = st.columns(3)
         m1.metric("तिरेको जम्मा", f"QAR {paid:.2f}")
         m2.metric("बाँकी / Balance", f"QAR {max(grand-paid,0):.2f}")
@@ -259,19 +261,19 @@ with bill_tab:
             st.success("Payment पूरा भयो ✅")
         receipt = (f"Restaurant POS\n{table}\n" +
                    "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
-                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\nCard {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}")
+                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\n{card_type} {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}")
         st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
         bill_html = "<html><head><meta charset='utf-8'><style>body{font-family:Arial;max-width:420px;margin:auto}table{width:100%}td,th{padding:6px;border-bottom:1px solid #ddd}.total{font-size:22px;font-weight:bold;text-align:right}</style></head><body>"
         bill_html += f"<h2>Entrecôte Café de Paris - Msheireb</h2><p>{table} · Staff: {current_user}</p><table><tr><th>Item Name</th><th>QTY</th><th>Price</th></tr>"
         bill_html += "".join(f"<tr><td>{r.Item}</td><td>{r.Qty}</td><td>{r.Price:.2f}</td></tr>" for r in rows.itertuples())
-        bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · Card {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
+        bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · {card_type} {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
         st.download_button("🖨️ Print Bill", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
         if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
             st.session_state.sales.append({
                 "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
                 "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in rows.itertuples()),
                 "Subtotal": subtotal, "Discount": discount, "Service": service,
-                "Tips": tips, "Total": grand, "Payment": payment, "Cash": cash_paid, "Card": card_paid, "QR": qr_paid, "Staff": current_user})
+                "Tips": tips, "Total": grand, "Payment": payment, "Cash": cash_paid, "Card": card_paid, "Card Type": card_type if card_paid else "", "QR": qr_paid, "QR Ref": qr_ref, "Staff": current_user})
             st.session_state.carts[table] = {}
             st.success("Payment save भयो, table खाली भयो ✅")
             st.rerun()
@@ -308,4 +310,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 106 print bill preview split")
+st.caption("Restaurant POS - Binod · Lesson 108 QR payment reference")
