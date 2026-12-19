@@ -12,7 +12,7 @@ st.markdown("""
 .hero{background:linear-gradient(135deg,#123c2e,#1d6a4a 60%,#c9a24b);color:white;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(18,60,46,.25);margin-bottom:16px}
 .hero h1{color:white;margin:4px 0}.hero p{margin:0;opacity:.95}
 [data-testid="stMetric"]{background:white;border:1px solid #e4dcc8;border-top:4px solid #c9a24b;border-radius:16px;padding:14px}
-.stButton>button,.stDownloadButton>button{background:linear-gradient(180deg,#fff7f7,#f2b6b6);color:#333;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:56px;font-size:13px;line-height:1.25;white-space:normal}
+.stButton>button,.stDownloadButton>button{background:linear-gradient(180deg,#fff7f7,#f2b6b6);color:#333;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:42px;font-size:13px;line-height:1.25;white-space:normal}
 .stButton>button:hover,.stDownloadButton>button:hover{background:#14532d;color:white}
 [data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
 .stTabs [data-baseweb="tab-list"]{gap:8px;flex-wrap:wrap}
@@ -293,13 +293,13 @@ with order_tab:
             html_rows = "".join(f"<tr><td style='color:#1d6fb8'>{r['Item']}</td><td>{int(r['Qty'])}</td><td>{r['Price']:.2f}</td><td>{r['Total']:.2f}</td></tr>" for _, r in rows.iterrows())
             st.markdown(f"<table style='width:100%;border-collapse:collapse;background:white'><tr style='color:#555'><th align='left'>Item Name</th><th>QTY</th><th>Price</th><th>Subtotal</th></tr>{html_rows}</table>", unsafe_allow_html=True)
             for _, row in rows.iterrows():
-                a, b, c, e = st.columns(4)
-                a.write(row["Item"])
+                st.caption(row["Item"])
+                b, e, c = st.columns(3)
                 b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1), use_container_width=True)
-                c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1), use_container_width=True)
                 if e.button("❌", key=f"delete_{table}_{row['Item']}", use_container_width=True):
                     st.session_state.carts[table].pop(row["Item"], None)
                     st.rerun()
+                c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1), use_container_width=True)
             st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
             note = st.text_input("📝 Add Notes / Kitchen note", key=f"note_{table}")
             if update_clicked:
