@@ -191,7 +191,7 @@ with order_tab:
         for i, choice in enumerate(choices):
             occupied = bool(st.session_state.carts.get(choice))
             label = choice.split("Table ")[-1] if "Table " in choice else choice
-            status_icon = '🔵' if choice in st.session_state.printed_tables else ('🟠' if occupied or choice in st.session_state.updated_tables else ('⚪' if choice in st.session_state.reserved_tables else '🟢'))
+            status_icon = '🔵' if choice in st.session_state.printed_tables else ('🟠' if choice in st.session_state.updated_tables else ('⚪' if choice in st.session_state.reserved_tables else '🟢'))
             with grid[i % 6]:
                 if st.button(f"{status_icon} {label}", key=f"table_{choice}", use_container_width=True):
                     st.session_state.selected_table = choice
@@ -278,12 +278,16 @@ with order_tab:
             st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
             note = st.text_input("📝 Add Notes / Kitchen note", key=f"note_{table}")
             if update_clicked:
-                st.session_state.orders.append({
-                    "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
-                    "Table": table, "Waiter": waiter, "Guests": int(guest_count),
-                    "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in rows.itertuples()),
-                    "Total": float(rows["Total"].sum()), "Note": note, "Status": "नयाँ"})
-                st.session_state.next_order += 1
+                cat_map = {str(r.Item): str(r.Category) for r in menu.itertuples()}
+                for dest, cats in [("👨‍🍳 Kitchen", ("FOOD MENU", "DESSERTS", "ZERO ITEMS")), ("🍸 Bar", ("BEVERAGES", "DRINKS"))]:
+                    dest_rows = [r for r in rows.itertuples() if cat_map.get(str(r.Item).split(" (")[0], "FOOD MENU") in cats]
+                    if dest_rows:
+                        st.session_state.orders.append({
+                            "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
+                            "Table": table, "Waiter": waiter, "Guests": int(guest_count), "Destination": dest,
+                            "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in dest_rows),
+                            "Total": float(sum(r.Total for r in dest_rows)), "Note": note, "Status": "नयाँ"})
+                        st.session_state.next_order += 1
                 st.session_state.updated_tables.add(table)
                 st.session_state.show_menu = False
                 st.rerun()
@@ -311,11 +315,11 @@ with order_tab:
 
 with kitchen_tab:
     if current_role not in ("Kitchen", "Service", "Manager"): st.warning("यो role लाई Kitchen permission छैन।")
-    st.subheader("👨‍🍳 Kitchen Orders")
+    st.subheader("👨‍🍳 Kitchen / 🍸 Bar Orders")
     if not st.session_state.orders:
         st.info("Kitchen मा order छैन।")
     for i, order in enumerate(st.session_state.orders):
-        with st.expander(f"Order {order['Order']} · {order['Table']} · {order['Status']}", expanded=order["Status"] != "तयार"):
+        with st.expander(f"{order.get('Destination','👨‍🍳 Kitchen')} · Order {order['Order']} · {order['Table']} · {order['Status']}", expanded=order["Status"] != "तयार"):
             st.write(f"**Time:** {order['Time']} · **Waiter:** {order['Waiter']} · **Guests:** {order['Guests']}")
             st.write(order["Items"])
             if order["Note"]:
