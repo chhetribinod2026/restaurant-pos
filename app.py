@@ -12,15 +12,15 @@ st.markdown("""
 .hero{background:linear-gradient(135deg,#123c2e,#1d6a4a 60%,#c9a24b);color:white;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(18,60,46,.25);margin-bottom:16px}
 .hero h1{color:white;margin:4px 0}.hero p{margin:0;opacity:.95}
 [data-testid="stMetric"]{background:white;border:1px solid #e4dcc8;border-top:4px solid #c9a24b;border-radius:16px;padding:14px}
-.stButton>button,.stDownloadButton>button{background:linear-gradient(135deg,#14532d,#1d6a4a);color:white;border:0;border-radius:999px;font-weight:800;padding:.65rem 1rem}
-.stButton>button:hover,.stDownloadButton>button:hover{background:#a9822f;color:white}
+.stButton>button,.stDownloadButton>button{background:white;color:#17352b;border:1px solid #d8c99a;box-shadow:0 2px 8px rgba(18,60,46,.08);border-radius:14px;font-weight:800;padding:.45rem .35rem;min-height:72px;font-size:13px;line-height:1.25;white-space:normal}
+.stButton>button:hover,.stDownloadButton>button:hover{background:#14532d;color:white}
 [data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
 .stTabs [data-baseweb="tab-list"]{gap:8px;flex-wrap:wrap}
 .stTabs [data-baseweb="tab"]{background:white;border:1px solid #d8c99a;border-radius:999px;padding:10px 16px;font-weight:800}
 .stTabs [aria-selected="true"]{background:#14532d!important;color:white!important}
 .stTextInput input,.stNumberInput input,.stTextArea textarea{border-radius:12px!important;border:1px solid #cbbd8d!important}
 div[data-testid="stDataFrame"]{background:white;border-radius:16px;padding:6px}
-@media(max-width:700px){.hero{padding:18px}.hero h1{font-size:28px}.block-container{padding-left:.7rem;padding-right:.7rem}}
+@media(max-width:700px){.hero{padding:14px}.hero h1{font-size:24px}.block-container{padding-left:.55rem;padding-right:.55rem}[data-testid="stHorizontalBlock"]{flex-direction:row!important;flex-wrap:wrap!important;gap:.45rem!important}[data-testid="stColumn"]{flex:0 0 31%!important;min-width:31%!important;width:31%!important}}
 </style>
 <div class="hero"><small>ENTRECÔTE CAFÉ DE PARIS · MSHEIREB</small><h1>🍽️ Best Restaurant POS</h1>
 <p>Order · Kitchen · Bill · Payment · Inventory · Supplier · LPO — सबै एउटै ठाउँमा, सजिलो चलाउने।</p></div>
@@ -227,9 +227,9 @@ with order_tab:
             shown = shown[shown["Item"].str.contains(search, case=False, na=False)]
         if category != "सबै":
             shown = shown[shown["Category"] == category]
-        cols = st.columns(4)
+        cols = st.columns(3)
         for i, (_, row) in enumerate(shown.iterrows()):
-            with cols[i % 4]:
+            with cols[i % 3]:
                 item_name = row["Item"] + (f" ({cooking} · {platter})" if str(row["Item"]).startswith("Beef") else "")
                 st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}",
                           on_click=add_item, args=(table, item_name, row["Price"]), use_container_width=True)
