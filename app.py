@@ -27,7 +27,12 @@ DEFAULT_MENU = [
     ["Drinks", "Coke", 12, True], ["Drinks", "Fresh Juice", 22, True],
     ["Drinks", "Coffee", 18, True], ["Dessert", "Cheesecake", 32, True],
 ]
-TABLES = [f"Table {i}" for i in range(1, 13)] + ["Takeaway", "Delivery"]
+SECTIONS = {
+    "Section 1": [str(i) for i in range(1, 19)],
+    "Section 2": [str(i) for i in range(19, 37)],
+    "Terrace": [f"T{i}" for i in range(1, 13)],
+}
+TABLES = [f"{section} · Table {table}" for section, tables in SECTIONS.items() for table in tables] + ["Takeaway", "Delivery"]
 
 if "menu" not in st.session_state:
     st.session_state.menu = pd.DataFrame(DEFAULT_MENU, columns=["Category", "Item", "Price", "Available"])
@@ -39,6 +44,8 @@ if "sales" not in st.session_state:
     st.session_state.sales = []
 if "next_order" not in st.session_state:
     st.session_state.next_order = 101
+if "selected_table" not in st.session_state:
+    st.session_state.selected_table = TABLES[0]
 
 def cart_rows(table):
     rows = []
@@ -65,8 +72,28 @@ order_tab, kitchen_tab, bill_tab, report_tab, menu_tab = st.tabs(
     ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "🍽️ Menu Setup"])
 
 with order_tab:
-    c1, c2, c3 = st.columns(3)
-    table = c1.selectbox("Table छान्नुहोस्", TABLES, key="order_table")
+    top1, top2 = st.columns([1, 3])
+    if top1.button("🔄 Reload"):
+        st.rerun()
+    top2.subheader("Entrecôte Café de Paris - Msheireb · Dine-In")
+    section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
+    if section == "Takeaway / Delivery":
+        choices = ["Takeaway", "Delivery"]
+    else:
+        choices = [f"{section} · Table {number}" for number in SECTIONS[section]]
+    grid = st.columns(6)
+    for i, choice in enumerate(choices):
+        occupied = bool(st.session_state.carts.get(choice))
+        label = choice.split("Table ")[-1] if "Table " in choice else choice
+        with grid[i % 6]:
+            if st.button(f"{'🟠' if occupied else '🟢'} {label}", key=f"table_{choice}", use_container_width=True):
+                st.session_state.selected_table = choice
+    with st.expander("🪑 View Floor Plan"):
+        for name, numbers in SECTIONS.items():
+            st.write(f"**{name}:** " + " · ".join(numbers))
+    table = st.session_state.selected_table
+    st.success(f"छानेको Table: {table}")
+    c2, c3 = st.columns(2)
     waiter = c2.text_input("Waiter को नाम", value="Binod")
     guest_count = c3.number_input("Guest कति जना?", 1, 50, 2)
     menu = st.session_state.menu
@@ -118,7 +145,7 @@ with kitchen_tab:
             st.session_state.orders[i]["Status"] = status
 
 with bill_tab:
-    table = st.selectbox("Bill को Table", TABLES, key="bill_table")
+    table = st.selectbox("Bill को Table", TABLES, index=TABLES.index(st.session_state.selected_table), key="bill_table")
     rows = cart_rows(table)
     if rows.empty:
         st.info("यो table मा bill बनाउने order छैन।")
@@ -181,4 +208,4 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 101 बाट सुरु")
+st.caption("Restaurant POS - Binod · Lesson 102 Table View")
