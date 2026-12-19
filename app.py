@@ -1,0 +1,184 @@
+import datetime
+import io
+import pandas as pd
+import streamlit as st
+
+st.set_page_config(page_title="Restaurant POS", page_icon="🍽️", layout="wide")
+st.markdown("""
+<style>
+.stApp{background:linear-gradient(180deg,#f7f3ea,#fffdf8);color:#17352b}
+.block-container{max-width:1180px;padding-top:1.1rem}
+.hero{background:linear-gradient(135deg,#123c2e,#1d6a4a 60%,#c9a24b);color:white;border-radius:24px;padding:24px;box-shadow:0 14px 34px rgba(18,60,46,.25);margin-bottom:16px}
+.hero h1{color:white;margin:4px 0}.hero p{margin:0;opacity:.95}
+[data-testid="stMetric"]{background:white;border:1px solid #e4dcc8;border-top:4px solid #c9a24b;border-radius:16px;padding:14px}
+.stButton>button,.stDownloadButton>button{background:linear-gradient(135deg,#14532d,#1d6a4a);color:white;border:0;border-radius:999px;font-weight:800;padding:.65rem 1rem}
+.stButton>button:hover,.stDownloadButton>button:hover{background:#a9822f;color:white}
+[data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
+</style>
+<div class="hero"><small>RESTAURANT POS · BINOD</small><h1>🍽️ Order · Kitchen · Bill</h1>
+<p>Table छान्नुहोस्, item थिच्नुहोस्, kitchen मा पठाउनुहोस्, bill बनाएर payment लिनुहोस्।</p></div>
+""", unsafe_allow_html=True)
+
+DEFAULT_MENU = [
+    ["Starters", "Chicken Momo", 35, True], ["Starters", "Veg Momo", 28, True],
+    ["Starters", "Chicken Wings", 42, True], ["Main", "Chicken Biryani", 55, True],
+    ["Main", "Mutton Biryani", 75, True], ["Main", "Grilled Chicken", 68, True],
+    ["Main", "Pasta Alfredo", 58, True], ["Main", "Burger", 45, True],
+    ["Drinks", "Coke", 12, True], ["Drinks", "Fresh Juice", 22, True],
+    ["Drinks", "Coffee", 18, True], ["Dessert", "Cheesecake", 32, True],
+]
+TABLES = [f"Table {i}" for i in range(1, 13)] + ["Takeaway", "Delivery"]
+
+if "menu" not in st.session_state:
+    st.session_state.menu = pd.DataFrame(DEFAULT_MENU, columns=["Category", "Item", "Price", "Available"])
+if "carts" not in st.session_state:
+    st.session_state.carts = {table: {} for table in TABLES}
+if "orders" not in st.session_state:
+    st.session_state.orders = []
+if "sales" not in st.session_state:
+    st.session_state.sales = []
+if "next_order" not in st.session_state:
+    st.session_state.next_order = 101
+
+def cart_rows(table):
+    rows = []
+    for item, data in st.session_state.carts[table].items():
+        rows.append({"Item": item, "Qty": data["qty"], "Price": data["price"],
+                     "Total": data["qty"] * data["price"]})
+    return pd.DataFrame(rows, columns=["Item", "Qty", "Price", "Total"])
+
+def add_item(table, item, price):
+    cart = st.session_state.carts[table]
+    if item not in cart:
+        cart[item] = {"qty": 0, "price": float(price)}
+    cart[item]["qty"] += 1
+    cart[item]["price"] = float(price)
+
+def change_qty(table, item, change):
+    cart = st.session_state.carts[table]
+    if item in cart:
+        cart[item]["qty"] += change
+        if cart[item]["qty"] <= 0:
+            del cart[item]
+
+order_tab, kitchen_tab, bill_tab, report_tab, menu_tab = st.tabs(
+    ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "🍽️ Menu Setup"])
+
+with order_tab:
+    c1, c2, c3 = st.columns(3)
+    table = c1.selectbox("Table छान्नुहोस्", TABLES, key="order_table")
+    waiter = c2.text_input("Waiter को नाम", value="Binod")
+    guest_count = c3.number_input("Guest कति जना?", 1, 50, 2)
+    menu = st.session_state.menu
+    categories = ["सबै"] + sorted(menu["Category"].dropna().unique().tolist())
+    category = st.radio("Category", categories, horizontal=True)
+    shown = menu[menu["Available"] == True]
+    if category != "सबै":
+        shown = shown[shown["Category"] == category]
+    cols = st.columns(4)
+    for i, (_, row) in enumerate(shown.iterrows()):
+        with cols[i % 4]:
+            st.button(f"{row['Item']}\nQAR {row['Price']:.0f}", key=f"add_{row['Item']}",
+                      on_click=add_item, args=(table, row["Item"], row["Price"]), use_container_width=True)
+    st.subheader(f"{table} को Order")
+    rows = cart_rows(table)
+    if rows.empty:
+        st.info("अहिले order खाली छ। माथि item थिच्नुहोस्।")
+    else:
+        for _, row in rows.iterrows():
+            a, b, c, d = st.columns([4, 1, 1, 2])
+            a.write(f"**{row['Item']}** × {row['Qty']}")
+            b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1))
+            c.button("➕", key=f"plus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], 1))
+            d.write(f"QAR {row['Total']:.2f}")
+        st.metric("Order Total", f"QAR {rows['Total'].sum():.2f}")
+        note = st.text_input("Kitchen note (पिरो / नपिरो / allergy)", key=f"note_{table}")
+        if st.button("👨‍🍳 Kitchen मा पठाउनुहोस्", type="primary"):
+            st.session_state.orders.append({
+                "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
+                "Table": table, "Waiter": waiter, "Guests": int(guest_count),
+                "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in rows.itertuples()),
+                "Total": float(rows["Total"].sum()), "Note": note, "Status": "नयाँ"})
+            st.session_state.next_order += 1
+            st.success("Order kitchen मा गयो ✅")
+
+with kitchen_tab:
+    st.subheader("👨‍🍳 Kitchen Orders")
+    if not st.session_state.orders:
+        st.info("Kitchen मा order छैन।")
+    for i, order in enumerate(st.session_state.orders):
+        with st.expander(f"Order {order['Order']} · {order['Table']} · {order['Status']}", expanded=order["Status"] != "तयार"):
+            st.write(f"**Time:** {order['Time']} · **Waiter:** {order['Waiter']} · **Guests:** {order['Guests']}")
+            st.write(order["Items"])
+            if order["Note"]:
+                st.warning(order["Note"])
+            status = st.selectbox("Status", ["नयाँ", "बनाउँदै", "तयार", "दिइसक्यो"],
+                                  index=["नयाँ", "बनाउँदै", "तयार", "दिइसक्यो"].index(order["Status"]),
+                                  key=f"status_{i}")
+            st.session_state.orders[i]["Status"] = status
+
+with bill_tab:
+    table = st.selectbox("Bill को Table", TABLES, key="bill_table")
+    rows = cart_rows(table)
+    if rows.empty:
+        st.info("यो table मा bill बनाउने order छैन।")
+    else:
+        st.dataframe(rows, hide_index=True, use_container_width=True)
+        subtotal = float(rows["Total"].sum())
+        c1, c2, c3 = st.columns(3)
+        discount_pct = c1.number_input("Discount %", 0.0, 100.0, 0.0)
+        service_pct = c2.number_input("Service charge %", 0.0, 30.0, 0.0)
+        tips = c3.number_input("Tips QAR", 0.0, value=0.0)
+        discount = subtotal * discount_pct / 100
+        service = (subtotal - discount) * service_pct / 100
+        grand = subtotal - discount + service + tips
+        a, b, c, d = st.columns(4)
+        a.metric("Subtotal", f"{subtotal:.2f}"); b.metric("Discount", f"-{discount:.2f}")
+        c.metric("Service", f"{service:.2f}"); d.metric("तिर्ने जम्मा", f"QAR {grand:.2f}")
+        payment = st.radio("Payment तरिका", ["Cash", "Card", "QR"], horizontal=True)
+        paid = st.number_input("Customer ले दिएको QAR", 0.0, value=float(grand))
+        st.metric("फिर्ता दिने / Change", f"QAR {max(paid-grand,0):.2f}")
+        if paid < grand:
+            st.error("पैसा पुगेन।")
+        receipt = (f"Restaurant POS\n{table}\n" +
+                   "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
+                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nPayment: {payment}")
+        st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
+        if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
+            st.session_state.sales.append({
+                "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
+                "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in rows.itertuples()),
+                "Subtotal": subtotal, "Discount": discount, "Service": service,
+                "Tips": tips, "Total": grand, "Payment": payment})
+            st.session_state.carts[table] = {}
+            st.success("Payment save भयो, table खाली भयो ✅")
+            st.rerun()
+
+with report_tab:
+    sales = pd.DataFrame(st.session_state.sales)
+    if sales.empty:
+        st.info("आजको sale अझै छैन।")
+    else:
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("जम्मा बिक्री", f"QAR {sales['Total'].sum():.2f}")
+        c2.metric("Bill संख्या", len(sales))
+        c3.metric("Cash", f"QAR {sales.loc[sales.Payment=='Cash','Total'].sum():.2f}")
+        c4.metric("Card / QR", f"QAR {sales.loc[sales.Payment!='Cash','Total'].sum():.2f}")
+        st.dataframe(sales, hide_index=True, use_container_width=True)
+        buffer = io.BytesIO()
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            sales.to_excel(writer, sheet_name="Daily Sales", index=False)
+        st.download_button("📥 Daily report Excel", buffer.getvalue(), file_name="daily-pos-report.xlsx")
+    st.caption("अहिले data app खुलेको बेला मात्र रहन्छ। दिन सकिँदा Excel download गरेर राख्नुहोस्।")
+
+with menu_tab:
+    st.subheader("🍽️ Menu Setup")
+    st.caption("Item, मूल्य र Available आफै मिलाउनुहोस्। नयाँ row पनि थप्न मिल्छ।")
+    edited = st.data_editor(st.session_state.menu, num_rows="dynamic", hide_index=True,
+                            use_container_width=True, key="menu_editor")
+    if st.button("Menu save गर्नुहोस्"):
+        st.session_state.menu = edited.dropna(subset=["Item"]).copy()
+        st.success("Menu save भयो ✅")
+        st.rerun()
+
+st.caption("Restaurant POS - Binod · Lesson 101 बाट सुरु")
