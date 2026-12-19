@@ -15,9 +15,15 @@ st.markdown("""
 .stButton>button,.stDownloadButton>button{background:linear-gradient(135deg,#14532d,#1d6a4a);color:white;border:0;border-radius:999px;font-weight:800;padding:.65rem 1rem}
 .stButton>button:hover,.stDownloadButton>button:hover{background:#a9822f;color:white}
 [data-testid="stExpander"]{background:white;border:1px solid #e4dcc8;border-radius:16px}
+.stTabs [data-baseweb="tab-list"]{gap:8px;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"]{background:white;border:1px solid #d8c99a;border-radius:999px;padding:10px 16px;font-weight:800}
+.stTabs [aria-selected="true"]{background:#14532d!important;color:white!important}
+.stTextInput input,.stNumberInput input,.stTextArea textarea{border-radius:12px!important;border:1px solid #cbbd8d!important}
+div[data-testid="stDataFrame"]{background:white;border-radius:16px;padding:6px}
+@media(max-width:700px){.hero{padding:18px}.hero h1{font-size:28px}.block-container{padding-left:.7rem;padding-right:.7rem}}
 </style>
-<div class="hero"><small>RESTAURANT POS · BINOD</small><h1>🍽️ Order · Kitchen · Bill</h1>
-<p>Table छान्नुहोस्, item थिच्नुहोस्, kitchen मा पठाउनुहोस्, bill बनाएर payment लिनुहोस्।</p></div>
+<div class="hero"><small>ENTRECÔTE CAFÉ DE PARIS · MSHEIREB</small><h1>🍽️ Best Restaurant POS</h1>
+<p>Order · Kitchen · Bill · Payment · Inventory · Supplier · LPO — सबै एउटै ठाउँमा, सजिलो चलाउने।</p></div>
 """, unsafe_allow_html=True)
 
 DEFAULT_MENU = [
@@ -153,6 +159,12 @@ top_a.write(f"### Hi, {current_user}! · {current_role}")
 if top_b.button("Logout"):
     st.session_state.current_user = None
     st.rerun()
+dash1, dash2, dash3, dash4 = st.columns(4)
+dash1.metric("🟠 Running Orders", sum(1 for cart in st.session_state.carts.values() if cart))
+dash2.metric("✅ Completed Bills", len(st.session_state.sales))
+dash3.metric("💰 आजको बिक्री", f"QAR {sum(sale.get('Total', 0) for sale in st.session_state.sales):.2f}")
+dash4.metric("⚠️ Low Stock", int((st.session_state.inventory["Stock"] <= st.session_state.inventory["Reorder Level"]).sum()))
+st.caption("काम गर्ने क्रम: 1️⃣ Table छान्नुहोस्  2️⃣ Item थिच्नुहोस्  3️⃣ Kitchen मा पठाउनुहोस्  4️⃣ Bill / Payment  5️⃣ Report हेर्नुहोस्")
 
 order_tab, kitchen_tab, bill_tab, report_tab, inventory_tab, supplier_tab, purchase_tab, call_tab, menu_tab = st.tabs(
     ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "📦 Inventory", "🏢 Supplier", "🧾 Purchase / LPO", "📞 Call Center / CRM", "🍽️ Menu Setup"])
