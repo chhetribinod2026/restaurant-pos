@@ -1,5 +1,6 @@
 import datetime
 import io
+from urllib.parse import quote
 import pandas as pd
 import streamlit as st
 
@@ -86,6 +87,20 @@ USERS = {
 }
 if "current_user" not in st.session_state:
     st.session_state.current_user = None
+if "inventory" not in st.session_state:
+    st.session_state.inventory = pd.DataFrame([
+        ["Beef Australian Angus", 20, "kg", 5, 0, ""],
+        ["French Fries", 30, "kg", 10, 0, ""],
+        ["Green Salad", 15, "kg", 5, 0, ""],
+        ["Evian Large", 48, "bottle", 12, 0, ""],
+        ["Butter Sauce", 20, "portion", 5, 0, ""],
+    ], columns=["Item", "Stock", "Unit", "Reorder Level", "Cost QAR", "Supplier"])
+if "suppliers" not in st.session_state:
+    st.session_state.suppliers = pd.DataFrame(columns=["Supplier", "Contact Person", "Email", "Phone / Number", "Address / Place"])
+if "purchases" not in st.session_state:
+    st.session_state.purchases = []
+if "lpo_counter" not in st.session_state:
+    st.session_state.lpo_counter = 1001
 if "login_history" not in st.session_state:
     st.session_state.login_history = []
 if not st.session_state.current_user:
@@ -109,8 +124,8 @@ if top_b.button("Logout"):
     st.session_state.current_user = None
     st.rerun()
 
-order_tab, kitchen_tab, bill_tab, report_tab, menu_tab = st.tabs(
-    ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "🍽️ Menu Setup"])
+order_tab, kitchen_tab, bill_tab, report_tab, inventory_tab, supplier_tab, purchase_tab, menu_tab = st.tabs(
+    ["🧾 Order", "👨‍🍳 Kitchen", "💳 Bill / Payment", "📊 Daily Report", "📦 Inventory", "🏢 Supplier", "🧾 Purchase / LPO", "🍽️ Menu Setup"])
 
 with order_tab:
     if current_role not in ("Service", "Manager"): st.warning("यो role लाई Order permission छैन।")
@@ -298,6 +313,132 @@ with report_tab:
         st.subheader("Staff Login History")
         st.dataframe(pd.DataFrame(st.session_state.login_history), hide_index=True)
     st.caption("अहिले data app खुलेको बेला मात्र रहन्छ। दिन सकिँदा Excel download गरेर राख्नुहोस्।")
+
+with inventory_tab:
+    if current_role not in ("Manager", "Cashier"): st.warning("Inventory Manager/Cashier ले हेर्ने हो।")
+    st.subheader("📦 Inventory / Stock")
+    low = st.session_state.inventory[st.session_state.inventory["Stock"] <= st.session_state.inventory["Reorder Level"]]
+    if not low.empty:
+        st.error("⚠️ Stock सकिन लागेको: " + ", ".join(low["Item"].astype(str)))
+    edited_inv = st.data_editor(st.session_state.inventory, num_rows="dynamic", hide_index=True,
+                                use_container_width=True, key="inventory_editor")
+    if st.button("Inventory save गर्नुहोस्"):
+        st.session_state.inventory = edited_inv.dropna(subset=["Item"]).copy()
+        st.success("Inventory save भयो ✅")
+        st.rerun()
+    st.subheader("Stock In / Out")
+    inv_items = list(st.session_state.inventory["Item"].astype(str))
+    if inv_items:
+        stock_item = st.selectbox("Item", inv_items, key="stock_item")
+        stock_qty = st.number_input("Quantity", 0.0, value=1.0)
+        c_in, c_out = st.columns(2)
+        if c_in.button("➕ Stock In / आयो"):
+            idx = st.session_state.inventory.index[st.session_state.inventory["Item"] == stock_item][0]
+            st.session_state.inventory.loc[idx, "Stock"] += stock_qty
+            st.rerun()
+        if c_out.button("➖ Stock Out / गयो"):
+            idx = st.session_state.inventory.index[st.session_state.inventory["Item"] == stock_item][0]
+            st.session_state.inventory.loc[idx, "Stock"] = max(0, st.session_state.inventory.loc[idx, "Stock"] - stock_qty)
+            st.rerun()
+    inv_buffer = io.BytesIO()
+    with pd.ExcelWriter(inv_buffer, engine="openpyxl") as writer:
+        st.session_state.inventory.to_excel(writer, sheet_name="Inventory", index=False)
+        st.session_state.suppliers.to_excel(writer, sheet_name="Suppliers", index=False)
+        pd.DataFrame(st.session_state.purchases).to_excel(writer, sheet_name="Purchase LPO", index=False)
+    st.download_button("📥 Inventory + Supplier + LPO Excel", inv_buffer.getvalue(), file_name="inventory-supplier-lpo.xlsx")
+
+with supplier_tab:
+    if current_role != "Manager": st.warning("Supplier Manager ले मात्र change गर्न सक्छ।")
+    st.subheader("🏢 Supplier / सामान दिने ठाउँ")
+    with st.form("add_supplier"):
+        sup_name = st.text_input("Supplier नाम")
+        sup_person = st.text_input("Contact Person")
+        sup_email = st.text_input("Email")
+        sup_phone = st.text_input("Phone / Number")
+        sup_place = st.text_input("Address / Place / ठाउँ")
+        if st.form_submit_button("➕ Supplier Add गर्नुहोस्"):
+            if sup_name:
+                st.session_state.suppliers = pd.concat([st.session_state.suppliers, pd.DataFrame([{
+                    "Supplier": sup_name, "Contact Person": sup_person, "Email": sup_email,
+                    "Phone / Number": sup_phone, "Address / Place": sup_place}])], ignore_index=True)
+                st.success("Supplier add भयो ✅")
+                st.rerun()
+            else:
+                st.error("Supplier नाम लेख्नुहोस्।")
+    edited_sup = st.data_editor(st.session_state.suppliers, num_rows="dynamic", hide_index=True,
+                                use_container_width=True, key="supplier_editor")
+    if st.button("Supplier save गर्नुहोस्"):
+        st.session_state.suppliers = edited_sup.dropna(subset=["Supplier"]).copy()
+        st.success("Supplier save भयो ✅")
+        st.rerun()
+
+with purchase_tab:
+    if current_role != "Manager": st.warning("Purchase/LPO Manager ले मात्र बनाउने हो।")
+    st.subheader("🧾 Purchase / LPO बनाउनुहोस्")
+    supplier_names = list(st.session_state.suppliers["Supplier"].astype(str)) if not st.session_state.suppliers.empty else []
+    if not supplier_names:
+        st.info("पहिले Supplier tab मा supplier को नाम, email, number र ठाउँ add गर्नुहोस्।")
+    else:
+        lpo_supplier = st.selectbox("Supplier छान्नुहोस्", supplier_names)
+        lpo_item = st.selectbox("सामान / Item", list(st.session_state.inventory["Item"].astype(str)) + ["Other"])
+        if lpo_item == "Other":
+            lpo_item = st.text_input("नयाँ सामानको नाम")
+        lpo_qty = st.number_input("Quantity", 0.0, value=1.0)
+        lpo_unit = st.selectbox("Unit", ["kg", "piece", "bottle", "box", "portion", "litre"])
+        lpo_price = st.number_input("एउटाको मूल्य QAR", 0.0, value=0.0)
+        lpo_date = st.date_input("चाहिने मिति / Delivery Date")
+        lpo_note = st.text_area("Note / सामानको detail")
+        lpo_total = lpo_qty * lpo_price
+        st.metric("LPO Total", f"QAR {lpo_total:.2f}")
+        if st.button("🧾 LPO बनाउनुहोस्", type="primary"):
+            if lpo_item:
+                st.session_state.purchases.append({
+                    "LPO No": f"LPO-{st.session_state.lpo_counter}", "Date": str(datetime.date.today()),
+                    "Supplier": lpo_supplier, "Item": lpo_item, "Qty": lpo_qty, "Unit": lpo_unit,
+                    "Price QAR": lpo_price, "Total QAR": lpo_total, "Delivery Date": str(lpo_date),
+                    "Note": lpo_note, "Status": "Draft", "Created By": current_user})
+                st.session_state.lpo_counter += 1
+                st.success("LPO बन्यो ✅")
+                st.rerun()
+    if st.session_state.purchases:
+        purchases_df = pd.DataFrame(st.session_state.purchases)
+        st.dataframe(purchases_df, hide_index=True, use_container_width=True)
+        chosen_lpo = st.selectbox("Mail पठाउने / Received गर्ने LPO", list(purchases_df["LPO No"]))
+        row = purchases_df[purchases_df["LPO No"] == chosen_lpo].iloc[0]
+        supplier_row = st.session_state.suppliers[st.session_state.suppliers["Supplier"] == row["Supplier"]]
+        supplier_email = supplier_row.iloc[0]["Email"] if not supplier_row.empty else ""
+        mail_subject = f"Purchase Order {row['LPO No']} - Entrecote Cafe de Paris Msheireb"
+        mail_body = (f"Dear {row['Supplier']},\\n\\nPlease supply the following item:\\n"
+                     f"Item: {row['Item']}\\nQuantity: {row['Qty']} {row['Unit']}\\n"
+                     f"Price: QAR {row['Price QAR']:.2f}\\nTotal: QAR {row['Total QAR']:.2f}\\n"
+                     f"Delivery Date: {row['Delivery Date']}\\nNote: {row['Note']}\\n\\n"
+                     f"LPO No: {row['LPO No']}\\nThank you,\\nEntrecote Cafe de Paris - Msheireb")
+        st.text_area("Supplier लाई पठाउने Mail", mail_body, height=220)
+        if supplier_email:
+            st.link_button("📧 Supplier लाई Mail खोल्नुहोस्", f"mailto:{supplier_email}?subject={quote(mail_subject)}&body={quote(mail_body)}")
+        else:
+            st.warning("Supplier को email छैन। Supplier tab मा email add गर्नुहोस्।")
+        c_sent, c_received = st.columns(2)
+        if c_sent.button("📧 Mail पठाइसकेको / Sent"):
+            for purchase in st.session_state.purchases:
+                if purchase["LPO No"] == chosen_lpo:
+                    purchase["Status"] = "Sent"
+            st.rerun()
+        if c_received.button("✅ सामान आयो / Received"):
+            for purchase in st.session_state.purchases:
+                if purchase["LPO No"] == chosen_lpo and purchase["Status"] != "Received":
+                    purchase["Status"] = "Received"
+                    match = st.session_state.inventory["Item"] == purchase["Item"]
+                    if match.any():
+                        idx = st.session_state.inventory.index[match][0]
+                        st.session_state.inventory.loc[idx, "Stock"] += purchase["Qty"]
+                    else:
+                        st.session_state.inventory = pd.concat([st.session_state.inventory, pd.DataFrame([{
+                            "Item": purchase["Item"], "Stock": purchase["Qty"], "Unit": purchase["Unit"],
+                            "Reorder Level": 0, "Cost QAR": purchase["Price QAR"], "Supplier": purchase["Supplier"]}])], ignore_index=True)
+            st.success("सामान Inventory मा add भयो ✅")
+            st.rerun()
+
 
 with menu_tab:
     if current_role != "Manager": st.warning("Menu setup Manager ले मात्र change गर्न सक्छ।")
