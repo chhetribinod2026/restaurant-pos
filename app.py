@@ -248,6 +248,7 @@ with order_tab:
         c2, c3 = st.columns(2)
         waiter = c2.text_input("Waiter को नाम", value=current_user)
         guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
+        st.text_input("👤 Guest को नाम", key=f"guest_name_{table}", placeholder="जस्तै: Mr. Ahmed")
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
         n1, n2 = st.columns(2)
