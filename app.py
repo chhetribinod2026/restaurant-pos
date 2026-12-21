@@ -191,7 +191,7 @@ with order_tab:
     if top1.button("🔄 Reload"):
         st.rerun()
     top2.subheader("Entrecôte Café de Paris - Msheireb · Dine-In")
-    with st.expander("🌐 Online Reservation — Table Reserve गर्नुहोस्"):
+    with st.sidebar.expander("🌐 Online Reservation — Table Reserve गर्नुहोस्", expanded=True):
         res_name = st.text_input("👤 Guest को नाम", key="res_name")
         res_phone = st.text_input("📱 Mobile number", key="res_phone")
         res_table = st.selectbox("🪑 Table छान्नुहोस्", TABLES[:-2], key="res_table")
