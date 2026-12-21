@@ -789,6 +789,8 @@ with menu_tab:
         st.rerun()
     edited = st.data_editor(st.session_state.menu, num_rows="dynamic", hide_index=True,
                             use_container_width=True, key="menu_editor")
+    menu_text = "\n".join(f"{row['Item']} - QAR {row['Price']:.2f}" for _, row in st.session_state.menu.iterrows() if row.get("Available", True))
+    st.download_button("🖨️ Menu list download", menu_text, file_name="menu-list.txt")
     if st.button("Menu save गर्नुहोस्"):
         st.session_state.menu = edited.dropna(subset=["Item"]).copy()
         st.success("Menu save भयो ✅")
