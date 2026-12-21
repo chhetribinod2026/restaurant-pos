@@ -783,6 +783,10 @@ with menu_tab:
             mask = st.session_state.menu["Item"] == pick_86
             st.session_state.menu.loc[mask, "Available"] = not bool(row_86["Available"])
             st.rerun()
+    price_percent = st.number_input("📈 सबै मूल्य कति % बढाउने?", 0.0, 50.0, value=0.0, key="price_percent")
+    if price_percent > 0 and st.button("सबै मूल्य बढाउनुहोस्"):
+        st.session_state.menu["Price"] = (st.session_state.menu["Price"] * (1 + price_percent / 100)).round(2)
+        st.rerun()
     edited = st.data_editor(st.session_state.menu, num_rows="dynamic", hide_index=True,
                             use_container_width=True, key="menu_editor")
     if st.button("Menu save गर्नुहोस्"):
