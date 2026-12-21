@@ -747,4 +747,11 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 108 QR payment reference")
+st.caption("Restaurant POS - Binod · Lesson 150 backup download")
+backup_buffer = io.BytesIO()
+with pd.ExcelWriter(backup_buffer, engine="openpyxl") as writer:
+    st.session_state.menu.to_excel(writer, sheet_name="Menu", index=False)
+    pd.DataFrame(st.session_state.orders).to_excel(writer, sheet_name="Orders", index=False)
+    pd.DataFrame(st.session_state.sales).to_excel(writer, sheet_name="Sales", index=False)
+    st.session_state.inventory.to_excel(writer, sheet_name="Inventory", index=False)
+st.download_button("💾 Backup Excel download", backup_buffer.getvalue(), file_name="pos-backup.xlsx")
