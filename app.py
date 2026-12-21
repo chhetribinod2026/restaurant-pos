@@ -234,6 +234,13 @@ with order_tab:
             st.session_state.show_menu = False
             st.rerun()
         update_clicked = b3.button("✔ Update", use_container_width=True)
+        reserve_label = "⚪ Reserved छ — हटाउनुहोस्" if table in st.session_state.reserved_tables else "⚪ Reserve गर्नुहोस्"
+        if st.button(reserve_label, key=f"reserve_{table}", use_container_width=True):
+            if table in st.session_state.reserved_tables:
+                st.session_state.reserved_tables.discard(table)
+            else:
+                st.session_state.reserved_tables.add(table)
+            st.rerun()
     else:
         st.info("👆 Table थिच्नुहोस्, menu खुल्छ।")
         update_clicked = False
