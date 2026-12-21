@@ -204,6 +204,7 @@ with order_tab:
             choices = ["Takeaway", "Delivery"]
         else:
             choices = [f"{section} · Table {number}" for number in SECTIONS[section]]
+        st.caption(f"🟠 Order भएको: {sum(1 for c in choices if st.session_state.carts.get(c))} / {len(choices)} table")
         only_occupied = st.checkbox("🟠 Order भएको table मात्र", key="only_occupied")
         if only_occupied:
             choices = [choice for choice in choices if st.session_state.carts.get(choice)]
