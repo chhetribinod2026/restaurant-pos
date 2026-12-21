@@ -515,6 +515,8 @@ with report_tab:
         c2.metric("Bill संख्या", len(sales))
         c3.metric("Cash", f"QAR {sales.get('Cash', pd.Series(dtype=float)).sum():.2f}")
         c4.metric("Card / QR", f"QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}")
+        avg_bill = sales['Total'].sum() / max(len(sales), 1)
+        st.metric("🧾 औसत Bill", f"QAR {avg_bill:.2f}")
         st.dataframe(sales, hide_index=True, use_container_width=True)
         item_counts = {}
         for items_text in sales.get("Items", pd.Series(dtype=str)).dropna():
