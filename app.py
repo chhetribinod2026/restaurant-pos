@@ -211,6 +211,11 @@ with order_tab:
             st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
             st.download_button("📥 Reservation list download", pd.DataFrame(st.session_state.reservations).to_csv(index=False), file_name="reservations.csv")
             cancel_table = st.selectbox("❌ कुन reservation cancel गर्ने?", [r["Table"] for r in st.session_state.reservations], key="cancel_res")
+            if st.button("✅ Guest आयो — Table खोल्नुहोस्"):
+                st.session_state.reserved_tables.discard(cancel_table)
+                st.session_state.selected_table = cancel_table
+                st.session_state.show_menu = True
+                st.rerun()
             if st.button("Reservation Cancel गर्नुहोस्"):
                 st.session_state.reservations = [r for r in st.session_state.reservations if r["Table"] != cancel_table]
                 st.session_state.reserved_tables.discard(cancel_table)
