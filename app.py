@@ -249,6 +249,7 @@ with order_tab:
         waiter = c2.text_input("Waiter को नाम", value=current_user)
         guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
         st.text_input("👤 Guest को नाम", key=f"guest_name_{table}", placeholder="जस्तै: Mr. Ahmed")
+        course = st.selectbox("🍽️ Course", ["Starter", "Main", "Dessert", "सबै सँगै"], key=f"course_{table}")
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
         n1, n2 = st.columns(2)
@@ -367,7 +368,7 @@ with order_tab:
                         item_notes = [f"{r.Item}: {st.session_state.carts[table][r.Item].get('note', '')}"
                                       for r in dest_rows
                                       if st.session_state.carts[table][r.Item].get("note", "")]
-                        full_note = " · ".join([n for n in [note] + item_notes if n])
+                        full_note = " · ".join([n for n in [f"Course: {course}", note] + item_notes if n])
                         st.session_state.orders.append({
                             "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
                             "Table": table, "Waiter": waiter, "Guests": int(guest_count), "Destination": dest,
