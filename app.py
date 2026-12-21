@@ -555,6 +555,13 @@ with report_tab:
                   f"Card/QR: QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}\n"
                   f"Average Bill: QAR {avg_bill:.2f}\nStaff: {current_user}")
         st.download_button("🧾 Z Report download", z_text, file_name="z-report.txt")
+    if st.session_state.orders:
+        st.subheader("🧑‍🍳 Waiter अनुसार Order")
+        waiter_counts = {}
+        for order in st.session_state.orders:
+            waiter_counts[order.get("Waiter", "-")] = waiter_counts.get(order.get("Waiter", "-"), 0) + 1
+        for waiter_name, count in sorted(waiter_counts.items(), key=lambda pair: pair[1], reverse=True):
+            st.write(f"**{waiter_name}** — {count} order")
     if st.session_state.login_history:
         st.subheader("Staff Login History")
         st.dataframe(pd.DataFrame(st.session_state.login_history), hide_index=True)
