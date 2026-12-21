@@ -207,6 +207,9 @@ with order_tab:
             else:
                 st.error("नाम र mobile number हाल्नुहोस्।")
         if st.session_state.reservations:
+            res_search = st.text_input("🔎 Reservation खोज्नुहोस् (नाम / mobile)", key="res_search")
+            if res_search:
+                st.dataframe(pd.DataFrame([r for r in st.session_state.reservations if res_search.lower() in str(r).lower()]), hide_index=True, use_container_width=True)
             st.write("**आजका Reservation**")
             st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
             st.download_button("📥 Reservation list download", pd.DataFrame(st.session_state.reservations).to_csv(index=False), file_name="reservations.csv")
