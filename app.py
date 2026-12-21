@@ -519,7 +519,7 @@ with bill_tab:
             st.success("Payment पूरा भयो ✅")
         receipt = (f"Restaurant POS\nBill No: {len(st.session_state.sales)+1} · {datetime.datetime.now():%Y-%m-%d %H:%M}\n{table}\n" +
                    "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
-                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\n{card_type} {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}\nधन्यवाद! फेरि आउनुहोस् 🙏")
+                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\n{card_type} {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nGuest: {st.session_state.get(f"guest_name_{table}", "")}\nStaff: {current_user}\nधन्यवाद! फेरि आउनुहोस् 🙏")
         st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
         bill_html = "<html><head><meta charset='utf-8'><style>body{font-family:Arial;max-width:420px;margin:auto}table{width:100%}td,th{padding:6px;border-bottom:1px solid #ddd}.total{font-size:22px;font-weight:bold;text-align:right}</style></head><body>"
         bill_html += f"<h2>Entrecôte Café de Paris - Msheireb</h2><p>Bill No: {len(st.session_state.sales)+1} · {datetime.datetime.now():%Y-%m-%d %H:%M} · {table} · Staff: {current_user}</p><table><tr><th>Item Name</th><th>QTY</th><th>Price</th></tr>"
