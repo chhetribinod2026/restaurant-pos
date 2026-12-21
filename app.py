@@ -576,6 +576,8 @@ with report_tab:
                   f"Card/QR: QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}\n"
                   f"Average Bill: QAR {avg_bill:.2f}\nStaff: {current_user}\nधन्यवाद! फेरि आउनुहोस् 🙏")
         st.download_button("🧾 Z Report download", z_text, file_name="z-report.txt")
+        last_sale = sales.iloc[-1]
+        st.download_button("🖨️ अन्तिम Bill फेरि download", "\n".join(f"{k}: {v}" for k, v in last_sale.items()), file_name="last-bill.txt")
         opening_cash = st.number_input("💵 Opening Cash QAR", 0.0, value=0.0, key="opening_cash")
         expected_cash = opening_cash + sales.get('Cash', pd.Series(dtype=float)).sum()
         st.metric("💰 Drawer मा हुनुपर्ने Cash", f"QAR {expected_cash:.2f}")
