@@ -525,7 +525,7 @@ with bill_tab:
         bill_html += "".join(f"<tr><td>{r.Item}</td><td>{r.Qty}</td><td>{r.Price:.2f}</td></tr>" for r in rows.itertuples())
         bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · {card_type} {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
         st.download_button("Print", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
-        components.html("<button onclick='window.parent.print()' style='width:100%;padding:14px;font-size:18px;border-radius:10px;'>🖨️ Direct Print गर्नुहोस्</button>", height=60)
+        components.html("<button onclick='window.parent.print()' style='width:100%;padding:14px;font-size:18px;border-radius:10px;'>🖨️ Direct Print गर्नुहोस्</button><p style='text-align:center'>Print screen मा printer रोज्नुहोस्</p>", height=90)
         if st.button("✅ Payment सकियो / Table खाली गर्नुहोस्", type="primary", disabled=paid < grand):
             st.session_state.sales.append({
                 "Time": datetime.datetime.now().strftime("%H:%M"), "Table": table,
