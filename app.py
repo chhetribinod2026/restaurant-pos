@@ -586,6 +586,9 @@ with report_tab:
         if sales_target > 0:
             st.progress(min(sales['Total'].sum() / sales_target, 1.0))
             st.write(f"Target को **{sales['Total'].sum() / sales_target * 100:.0f}%** पुग्यो")
+        if "Time" in sales.columns and len(sales):
+            peak_hour = sales["Time"].astype(str).str[:2].value_counts().idxmax()
+            st.write(f"⏰ सबैभन्दा busy समय: **{peak_hour}:00 बजे**")
     if st.session_state.orders:
         st.subheader("🧑‍🍳 Waiter अनुसार Order")
         waiter_counts = {}
