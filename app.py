@@ -391,7 +391,7 @@ with order_tab:
                 card_amt = pay2.number_input("Card", 0.0, step=1.0, key=f"card_{table}")
                 qr_amt = pay3.number_input("QR", 0.0, step=1.0, key=f"qr_{table}")
                 paid_amt = cash_amt + card_amt + qr_amt
-                st.write(f"Paid: QAR {paid_amt:.2f} · Balance: QAR {max(total_bill-paid_amt,0):.2f}")
+                st.write(f"Paid: QAR {paid_amt:.2f} · Balance: QAR {max(total_bill-paid_amt,0):.2f} · Change फिर्ता: QAR {max(paid_amt-total_bill,0):.2f}")
                 if st.button("✅ Settle / Table खाली", type="primary", disabled=paid_amt < total_bill, use_container_width=True):
                     st.session_state.sales.append({"Time": datetime.datetime.now().strftime("%H:%M"), "Table": table, "Total": total_bill, "Cash": cash_amt, "Card": card_amt, "QR": qr_amt})
                     st.session_state.carts[table] = {}
