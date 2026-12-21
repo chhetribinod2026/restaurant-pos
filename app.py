@@ -398,7 +398,17 @@ with kitchen_tab:
         st.info("Kitchen मा order छैन।")
     for i, order in enumerate(st.session_state.orders):
         with st.expander(f"{order.get('Destination','👨‍🍳 Kitchen')} · Order {order['Order']} · {order['Table']} · {order['Status']}", expanded=order["Status"] != "तयार"):
-            st.write(f"**Time:** {order['Time']} · **Waiter:** {order['Waiter']} · **Guests:** {order['Guests']}")
+            try:
+                order_dt = datetime.datetime.strptime(order["Time"], "%H:%M").replace(
+                    year=datetime.datetime.now().year, month=datetime.datetime.now().month,
+                    day=datetime.datetime.now().day)
+                elapsed_min = max(int((datetime.datetime.now() - order_dt).total_seconds() // 60), 0)
+            except Exception:
+                elapsed_min = 0
+            timer_text = f"⏱️ {elapsed_min} min"
+            if elapsed_min >= 15 and order["Status"] not in ("तयार", "दिइसक्यो"):
+                timer_text += " · 🔴 Done Soon!"
+            st.write(f"**Time:** {order['Time']} · {timer_text} · **Waiter:** {order['Waiter']} · **Guests:** {order['Guests']}")
             st.write(order["Items"])
             if order["Note"]:
                 st.warning(order["Note"])
