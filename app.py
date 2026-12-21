@@ -768,6 +768,10 @@ with menu_tab:
     zero_price = st.session_state.menu[(st.session_state.menu["Price"] <= 0) & (st.session_state.menu["Category"] != "ZERO ITEMS")]
     if not zero_price.empty:
         st.warning(f"⚠️ मूल्य 0 भएको item: {len(zero_price)} वटा — " + ", ".join(zero_price["Item"].astype(str).head(5)))
+    duplicate_items = st.session_state.menu["Item"].dropna().astype(str).str.lower()
+    duplicate_names = duplicate_items[duplicate_items.duplicated()].unique()
+    if len(duplicate_names):
+        st.error("⚠️ दोहोरिएको item: " + ", ".join(duplicate_names))
     st.write("**🚫 86 / सकिएको item**")
     item_names = [str(name) for name in st.session_state.menu["Item"].dropna()]
     if item_names:
