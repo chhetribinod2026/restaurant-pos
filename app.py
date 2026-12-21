@@ -765,6 +765,9 @@ with menu_tab:
     if current_role != "Manager": st.warning("Menu setup Manager ले मात्र change गर्न सक्छ।")
     st.subheader("🍽️ Menu Setup")
     st.caption("Item, मूल्य र Available आफै मिलाउनुहोस्। नयाँ row पनि थप्न मिल्छ।")
+    zero_price = st.session_state.menu[(st.session_state.menu["Price"] <= 0) & (st.session_state.menu["Category"] != "ZERO ITEMS")]
+    if not zero_price.empty:
+        st.warning(f"⚠️ मूल्य 0 भएको item: {len(zero_price)} वटा — " + ", ".join(zero_price["Item"].astype(str).head(5)))
     st.write("**🚫 86 / सकिएको item**")
     item_names = [str(name) for name in st.session_state.menu["Item"].dropna()]
     if item_names:
