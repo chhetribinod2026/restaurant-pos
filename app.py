@@ -606,6 +606,8 @@ with report_tab:
 with inventory_tab:
     if current_role not in ("Manager", "Cashier"): st.warning("Inventory Manager/Cashier ले हेर्ने हो।")
     st.subheader("📦 Inventory / Stock")
+    stock_value = (st.session_state.inventory["Stock"] * st.session_state.inventory["Cost QAR"]).sum()
+    st.metric("💰 Stock को जम्मा मूल्य", f"QAR {stock_value:.2f}")
     low = st.session_state.inventory[st.session_state.inventory["Stock"] <= st.session_state.inventory["Reorder Level"]]
     if not low.empty:
         st.error("⚠️ Stock सकिन लागेको: " + ", ".join(low["Item"].astype(str)))
