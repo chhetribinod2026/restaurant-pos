@@ -186,10 +186,9 @@ with order_tab:
         section_options = ["Terrace", "Section 1", "Section 2", "Takeaway / Delivery"]
         if st.session_state.get("section_pick") not in section_options:
             st.session_state.section_pick = "Section 1"
-        sec_cols = st.columns(len(section_options))
-        for sec_col, sec_name in zip(sec_cols, section_options):
+        for sec_name in section_options:
             label = f"● {sec_name}" if st.session_state.section_pick == sec_name else sec_name
-            if sec_col.button(label, key=f"section_{sec_name}", use_container_width=True):
+            if st.button(label, key=f"section_{sec_name}", use_container_width=True):
                 st.session_state.section_pick = sec_name
                 st.rerun()
         section = st.session_state.section_pick
