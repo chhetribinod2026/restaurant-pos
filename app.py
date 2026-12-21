@@ -106,7 +106,7 @@ def cart_rows(table):
 def add_item(table, item, price):
     cart = st.session_state.carts[table]
     if item not in cart:
-        cart[item] = {"qty": 0, "price": float(price)}
+        cart[item] = {"qty": 0, "price": float(price), "note": ""}
     cart[item]["qty"] += 1
     cart[item]["price"] = float(price)
 
@@ -182,6 +182,7 @@ with order_tab:
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
     if not st.session_state.get("show_menu"):
+        st.markdown("<style>div[data-testid='stRadio']{background:#ffffff;color:#000000;border:1px solid #cccccc;border-radius:10px;padding:10px 14px}div[data-testid='stRadio'] label,div[data-testid='stRadio'] p{color:#000000 !important}</style>", unsafe_allow_html=True)
         section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
         if section == "Takeaway / Delivery":
             choices = ["Takeaway", "Delivery"]
@@ -284,7 +285,8 @@ with order_tab:
         if act2.button("↔️ Move Order"):
             for item, data in st.session_state.carts[table].items():
                 target = st.session_state.carts[move_to]
-                target[item] = {"qty": target.get(item, {"qty": 0})["qty"] + data["qty"], "price": data["price"]}
+                target[item] = {"qty": target.get(item, {"qty": 0})["qty"] + data["qty"], "price": data["price"],
+                                "note": data.get("note", "") or target.get(item, {}).get("note", "")}
             st.session_state.carts[table] = {}
             st.session_state.selected_table = move_to
             st.rerun()
@@ -303,7 +305,17 @@ with order_tab:
             html_rows = "".join(f"<tr><td style='color:#1d6fb8'>{r['Item']}</td><td>{int(r['Qty'])}</td><td>{r['Price']:.2f}</td><td>{r['Total']:.2f}</td></tr>" for _, r in rows.iterrows())
             st.markdown(f"<table style='width:100%;border-collapse:collapse;background:white'><tr style='color:#555'><th align='left'>Item Name</th><th>QTY</th><th>Price</th><th>Subtotal</th></tr>{html_rows}</table>", unsafe_allow_html=True)
             for _, row in rows.iterrows():
-                st.caption(row["Item"])
+                item_note = st.session_state.carts[table][row["Item"]].get("note", "")
+                if st.button(f"📝 {row['Item']}", key=f"item_note_btn_{table}_{row['Item']}", use_container_width=True):
+                    note_key = f"show_item_note_{table}_{row['Item']}"
+                    st.session_state[note_key] = not st.session_state.get(note_key, False)
+                if item_note:
+                    st.caption(f"📝 {item_note}")
+                if st.session_state.get(f"show_item_note_{table}_{row['Item']}"):
+                    new_note = st.text_input(f"Note — {row['Item']}", value=item_note,
+                                             key=f"item_note_input_{table}_{row['Item']}",
+                                             placeholder="जस्तै: no onion, extra sauce, allergy")
+                    st.session_state.carts[table][row["Item"]]["note"] = new_note
                 b, e, c = st.columns(3)
                 b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1), use_container_width=True)
                 if e.button("❌", key=f"delete_{table}_{row['Item']}", use_container_width=True):
@@ -317,11 +329,18 @@ with order_tab:
                 for dest, cats in [("👨‍🍳 Kitchen", ("FOOD MENU", "DESSERTS", "ZERO ITEMS")), ("🍸 Bar", ("BEVERAGES", "DRINKS"))]:
                     dest_rows = [r for r in rows.itertuples() if cat_map.get(str(r.Item).split(" (")[0], "FOOD MENU") in cats]
                     if dest_rows:
+                        item_notes = [f"{r.Item}: {st.session_state.carts[table][r.Item].get('note', '')}"
+                                      for r in dest_rows
+                                      if st.session_state.carts[table][r.Item].get("note", "")]
+                        full_note = " · ".join([n for n in [note] + item_notes if n])
                         st.session_state.orders.append({
                             "Order": st.session_state.next_order, "Time": datetime.datetime.now().strftime("%H:%M"),
                             "Table": table, "Waiter": waiter, "Guests": int(guest_count), "Destination": dest,
-                            "Items": ", ".join(f"{r.Item} x{r.Qty}" for r in dest_rows),
-                            "Total": float(sum(r.Total for r in dest_rows)), "Note": note, "Status": "नयाँ"})
+                            "Items": ", ".join(
+                                f"{r.Item} x{r.Qty}" + (f" (📝 {st.session_state.carts[table][r.Item].get('note', '')})"
+                                                       if st.session_state.carts[table][r.Item].get("note", "") else "")
+                                for r in dest_rows),
+                            "Total": float(sum(r.Total for r in dest_rows)), "Note": full_note, "Status": "नयाँ"})
                         st.session_state.next_order += 1
                 st.session_state.updated_tables.add(table)
                 st.session_state.show_menu = False
