@@ -510,6 +510,7 @@ with bill_tab:
         m1.metric("तिरेको जम्मा", f"QAR {paid:.2f}")
         m2.metric("बाँकी / Balance", f"QAR {max(grand-paid,0):.2f}")
         m3.metric("फिर्ता दिने / Change", f"QAR {max(paid-grand,0):.2f}")
+        st.caption(f"💡 Tip सुझाव: 5% = QAR {grand*0.05:.2f} · 10% = QAR {grand*0.10:.2f} · 15% = QAR {grand*0.15:.2f}")
         if paid < grand:
             st.error("पैसा पुगेन, balance बाँकी छ।")
         else:
