@@ -609,6 +609,8 @@ with inventory_tab:
     low = st.session_state.inventory[st.session_state.inventory["Stock"] <= st.session_state.inventory["Reorder Level"]]
     if not low.empty:
         st.error("⚠️ Stock सकिन लागेको: " + ", ".join(low["Item"].astype(str)))
+        reorder_text = "\n".join(f"{row['Item']}: stock {row['Stock']}, reorder {row['Reorder Level']}" for _, row in low.iterrows())
+        st.download_button("🛒 Reorder list download", reorder_text, file_name="reorder-list.txt")
     edited_inv = st.data_editor(st.session_state.inventory, num_rows="dynamic", hide_index=True,
                                 use_container_width=True, key="inventory_editor")
     if st.button("Inventory save गर्नुहोस्"):
