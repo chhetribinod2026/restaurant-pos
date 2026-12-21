@@ -110,6 +110,13 @@ def add_item(table, item, price):
     cart[item]["qty"] += 1
     cart[item]["price"] = float(price)
 
+def add_quick_note(table, item, chip):
+    cart = st.session_state.carts[table]
+    if item in cart:
+        old = cart[item].get("note", "")
+        cart[item]["note"] = chip if not old else (old if chip in old else f"{old}, {chip}")
+        st.session_state[f"item_note_input_{table}_{item}"] = cart[item]["note"]
+
 def change_qty(table, item, change):
     cart = st.session_state.carts[table]
     if item in cart:
@@ -324,6 +331,11 @@ with order_tab:
                                              key=f"item_note_input_{table}_{row['Item']}",
                                              placeholder="जस्तै: no onion, extra sauce, allergy")
                     st.session_state.carts[table][row["Item"]]["note"] = new_note
+                    chip_cols = st.columns(5)
+                    for chip_col, chip in zip(chip_cols, ["No onion", "Extra sauce", "Less spicy", "Allergy", "Hurry"]):
+                        chip_col.button(chip, key=f"chip_{table}_{row['Item']}_{chip}",
+                                        on_click=add_quick_note, args=(table, row["Item"], chip),
+                                        use_container_width=True)
                 b, e, c = st.columns(3)
                 b.button("➖", key=f"minus_{table}_{row['Item']}", on_click=change_qty, args=(table, row["Item"], -1), use_container_width=True)
                 if e.button("❌", key=f"delete_{table}_{row['Item']}", use_container_width=True):
