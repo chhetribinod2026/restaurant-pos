@@ -211,7 +211,7 @@ with order_tab:
             if res_search:
                 st.dataframe(pd.DataFrame([r for r in st.session_state.reservations if res_search.lower() in str(r).lower()]), hide_index=True, use_container_width=True)
             st.write(f"**आजका Reservation: {len(st.session_state.reservations)} वटा · जम्मा Guest: {sum(r['Guests'] for r in st.session_state.reservations)} जना**")
-            st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(sorted(st.session_state.reservations, key=lambda r: (r["Date"], r["Time"]))), hide_index=True, use_container_width=True)
             last_res = st.session_state.reservations[-1]
             st.markdown(f"[💬 Guest लाई WhatsApp मा confirm पठाउनुहोस्](https://wa.me/{''.join(ch for ch in last_res['Phone'] if ch.isdigit())}?text=Namaste%20{last_res['Guest']}%2C%20tapaaiko%20table%20reserved%20bhayo)")
             st.download_button("📥 Reservation list download", pd.DataFrame(st.session_state.reservations).to_csv(index=False), file_name="reservations.csv")
