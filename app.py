@@ -206,6 +206,12 @@ with order_tab:
         if st.session_state.reservations:
             st.write("**आजका Reservation**")
             st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
+            cancel_table = st.selectbox("❌ कुन reservation cancel गर्ने?", [r["Table"] for r in st.session_state.reservations], key="cancel_res")
+            if st.button("Reservation Cancel गर्नुहोस्"):
+                st.session_state.reservations = [r for r in st.session_state.reservations if r["Table"] != cancel_table]
+                st.session_state.reserved_tables.discard(cancel_table)
+                st.success(f"{cancel_table} reservation cancel भयो।")
+                st.rerun()
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
     if not st.session_state.get("show_menu"):
