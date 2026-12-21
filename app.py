@@ -692,6 +692,16 @@ with menu_tab:
     if current_role != "Manager": st.warning("Menu setup Manager ले मात्र change गर्न सक्छ।")
     st.subheader("🍽️ Menu Setup")
     st.caption("Item, मूल्य र Available आफै मिलाउनुहोस्। नयाँ row पनि थप्न मिल्छ।")
+    st.write("**🚫 86 / सकिएको item**")
+    item_names = [str(name) for name in st.session_state.menu["Item"].dropna()]
+    if item_names:
+        pick_86 = st.selectbox("Item छान्नुहोस्", item_names, key="pick_86")
+        row_86 = st.session_state.menu[st.session_state.menu["Item"] == pick_86].iloc[0]
+        label_86 = "✅ फेरि Available गर्नुहोस्" if not bool(row_86["Available"]) else "🚫 86 गर्नुहोस् (सकियो)"
+        if st.button(label_86, key="toggle_86", use_container_width=True):
+            mask = st.session_state.menu["Item"] == pick_86
+            st.session_state.menu.loc[mask, "Available"] = not bool(row_86["Available"])
+            st.rerun()
     edited = st.data_editor(st.session_state.menu, num_rows="dynamic", hide_index=True,
                             use_container_width=True, key="menu_editor")
     if st.button("Menu save गर्नुहोस्"):
