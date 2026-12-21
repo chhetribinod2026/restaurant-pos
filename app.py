@@ -261,6 +261,11 @@ with order_tab:
             d1, d2 = st.columns(2)
             d1.number_input("Discount %", 0.0, 100.0, 0.0, key=f"discount_pct_{table}")
             d2.number_input("Discount QAR", 0.0, value=0.0, key=f"discount_qar_{table}")
+            disc_cols = st.columns(4)
+            for disc_col, pct in zip(disc_cols, [0, 5, 10, 15]):
+                disc_col.button(f"{pct}%", key=f"disc_quick_{table}_{pct}",
+                                on_click=lambda table=table, pct=pct: st.session_state.update({f"discount_pct_{table}": float(pct)}),
+                                use_container_width=True)
         st.caption("🏠 Menu Categories")
         categories = ["FOOD MENU", "BEVERAGES", "DESSERTS", "ZERO ITEMS"]
         for cat in categories:
