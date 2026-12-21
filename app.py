@@ -196,10 +196,11 @@ with order_tab:
         res_date = st.date_input("📅 मिति", key="res_date")
         res_time = st.time_input("🕐 समय", key="res_time")
         res_guests = st.number_input("👥 कति जना?", 1, 30, value=2, key="res_guests")
+        res_note = st.text_input("📝 Note (Birthday, window seat...)", key="res_note")
         if st.button("✅ Reservation Confirm गर्नुहोस्", type="primary", use_container_width=True):
             if res_name.strip() and res_phone.strip():
                 st.session_state.reserved_tables.add(res_table)
-                st.session_state.reservations.append({"Guest": res_name, "Phone": res_phone, "Table": res_table, "Date": str(res_date), "Time": str(res_time), "Guests": int(res_guests)})
+                st.session_state.reservations.append({"Guest": res_name, "Phone": res_phone, "Table": res_table, "Date": str(res_date), "Time": str(res_time), "Guests": int(res_guests), "Note": res_note})
                 st.success(f"✅ {res_table} reserved भयो — {res_name}, {res_date} {res_time}, {res_guests} जना")
             else:
                 st.error("नाम र mobile number हाल्नुहोस्।")
