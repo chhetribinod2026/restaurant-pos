@@ -419,7 +419,10 @@ with kitchen_tab:
     st.subheader("👨‍🍳 Kitchen / 🍸 Bar Orders")
     if not st.session_state.orders:
         st.info("Kitchen मा order छैन।")
+    kitchen_search = st.text_input("🔎 Order खोज्नुहोस्", placeholder="Table, waiter वा item", key="kitchen_search")
     for i, order in enumerate(st.session_state.orders):
+        if kitchen_search and kitchen_search.lower() not in str(order).lower():
+            continue
         with st.expander(f"{order.get('Destination','👨‍🍳 Kitchen')} · Order {order['Order']} · {order['Table']} · {order['Status']}", expanded=order["Status"] != "तयार"):
             try:
                 order_dt = datetime.datetime.strptime(order["Time"], "%H:%M").replace(
