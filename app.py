@@ -545,6 +545,12 @@ with report_tab:
         with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
             sales.to_excel(writer, sheet_name="Daily Sales", index=False)
         st.download_button("📥 Daily report Excel", buffer.getvalue(), file_name="daily-pos-report.xlsx")
+        z_text = (f"Z REPORT\nDate: {datetime.date.today()}\nBills: {len(sales)}\n"
+                  f"Total Sales: QAR {sales['Total'].sum():.2f}\n"
+                  f"Cash: QAR {sales.get('Cash', pd.Series(dtype=float)).sum():.2f}\n"
+                  f"Card/QR: QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}\n"
+                  f"Average Bill: QAR {avg_bill:.2f}\nStaff: {current_user}")
+        st.download_button("🧾 Z Report download", z_text, file_name="z-report.txt")
     if st.session_state.login_history:
         st.subheader("Staff Login History")
         st.dataframe(pd.DataFrame(st.session_state.login_history), hide_index=True)
