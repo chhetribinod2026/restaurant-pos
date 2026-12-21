@@ -850,7 +850,7 @@ with menu_tab:
         st.success("Menu save भयो ✅")
         st.rerun()
 
-st.caption("Restaurant POS - Binod · Lesson 180 — POS सिकाइ जारी छ")
+st.caption("Restaurant POS - Binod · Lesson 197 — Online Reservation सहित")
 backup_buffer = io.BytesIO()
 with pd.ExcelWriter(backup_buffer, engine="openpyxl") as writer:
     st.session_state.menu.to_excel(writer, sheet_name="Menu", index=False)
