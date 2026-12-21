@@ -203,6 +203,11 @@ with order_tab:
             choices = ["Takeaway", "Delivery"]
         else:
             choices = [f"{section} · Table {number}" for number in SECTIONS[section]]
+        only_occupied = st.checkbox("🟠 Order भएको table मात्र", key="only_occupied")
+        if only_occupied:
+            choices = [choice for choice in choices if st.session_state.carts.get(choice)]
+            if not choices:
+                st.info("यो section मा order भएको table छैन।")
         grid = st.columns(6)
         for i, choice in enumerate(choices):
             occupied = bool(st.session_state.carts.get(choice))
