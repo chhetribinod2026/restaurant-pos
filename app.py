@@ -499,6 +499,20 @@ with report_tab:
         c3.metric("Cash", f"QAR {sales.get('Cash', pd.Series(dtype=float)).sum():.2f}")
         c4.metric("Card / QR", f"QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}")
         st.dataframe(sales, hide_index=True, use_container_width=True)
+        item_counts = {}
+        for items_text in sales.get("Items", pd.Series(dtype=str)).dropna():
+            for part in str(items_text).split(", "):
+                if " x" in part:
+                    name, qty_text = part.rsplit(" x", 1)
+                    try:
+                        item_counts[name] = item_counts.get(name, 0) + int(qty_text)
+                    except ValueError:
+                        pass
+        if item_counts:
+            st.subheader("🏆 आज सबैभन्दा धेरै बिकेको")
+            top_items = sorted(item_counts.items(), key=lambda pair: pair[1], reverse=True)[:5]
+            for rank, (name, qty) in enumerate(top_items, start=1):
+                st.write(f"{rank}. **{name}** — {qty} वटा")
         buffer = io.BytesIO()
         with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
             sales.to_excel(writer, sheet_name="Daily Sales", index=False)
