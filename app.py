@@ -255,6 +255,8 @@ with order_tab:
         guest_count = c3.number_input("Covers / Guest कति जना?", 1, 50, 2)
         st.text_input("👤 Guest को नाम", key=f"guest_name_{table}", placeholder="जस्तै: Mr. Ahmed")
         course = st.selectbox("🍽️ Course", ["Starter", "Main", "Dessert", "सबै सँगै"], key=f"course_{table}")
+        if 16 <= datetime.datetime.now().hour < 19:
+            st.info("🕓 Happy Hour! Discount panel मा 10% छान्नुहोस्।")
         menu = st.session_state.menu
         search = st.text_input("Search", placeholder="🔎 Search Menu", label_visibility="collapsed")
         n1, n2 = st.columns(2)
