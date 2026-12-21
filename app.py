@@ -519,12 +519,12 @@ with bill_tab:
             st.success("Payment पूरा भयो ✅")
         receipt = (f"Restaurant POS\n{table}\n" +
                    "\n".join(f"{r.Item} x{r.Qty} = {r.Total:.2f}" for r in rows.itertuples()) +
-                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\n{card_type} {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}")
+                   f"\nSubtotal {subtotal:.2f}\nDiscount -{discount:.2f}\nService {service:.2f}\nTips {tips:.2f}\nTOTAL QAR {grand:.2f}\nCash {cash_paid:.2f}\n{card_type} {card_paid:.2f}\nQR {qr_paid:.2f}\nChange {max(paid-grand,0):.2f}\nStaff: {current_user}\nधन्यवाद! फेरि आउनुहोस् 🙏")
         st.download_button("🧾 Bill download", receipt, file_name=f"bill-{table}.txt")
         bill_html = "<html><head><meta charset='utf-8'><style>body{font-family:Arial;max-width:420px;margin:auto}table{width:100%}td,th{padding:6px;border-bottom:1px solid #ddd}.total{font-size:22px;font-weight:bold;text-align:right}</style></head><body>"
         bill_html += f"<h2>Entrecôte Café de Paris - Msheireb</h2><p>{table} · Staff: {current_user}</p><table><tr><th>Item Name</th><th>QTY</th><th>Price</th></tr>"
         bill_html += "".join(f"<tr><td>{r.Item}</td><td>{r.Qty}</td><td>{r.Price:.2f}</td></tr>" for r in rows.itertuples())
-        bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · {card_type} {card_paid:.2f} · QR {qr_paid:.2f}</p><script>window.print()</script></body></html>"
+        bill_html += f"</table><p>SUB TOTAL {subtotal:.2f}</p><p class='total'>TOTAL QAR {grand:.2f}</p><p>Cash {cash_paid:.2f} · {card_type} {card_paid:.2f} · QR {qr_paid:.2f}</p><p style='text-align:center'>धन्यवाद! फेरि आउनुहोस् 🙏</p><script>window.print()</script></body></html>"
         st.download_button("Print", bill_html, file_name=f"print-bill-{table}.html", mime="text/html")
         receipt_copies = st.number_input("🧾 Receipt कति copy?", 1, 5, value=1, key="receipt_copies")
         components.html(f"<button onclick='for(let i=0;i<{receipt_copies};i++)window.parent.print()' style='width:100%;padding:14px;font-size:18px;border-radius:10px;'>🖨️ Direct Print गर्नुहोस्</button><p style='text-align:center'>Print screen मा printer रोज्नुहोस्</p>", height=90)
@@ -574,7 +574,7 @@ with report_tab:
                   f"Total Sales: QAR {sales['Total'].sum():.2f}\n"
                   f"Cash: QAR {sales.get('Cash', pd.Series(dtype=float)).sum():.2f}\n"
                   f"Card/QR: QAR {sales.get('Card', pd.Series(dtype=float)).sum() + sales.get('QR', pd.Series(dtype=float)).sum():.2f}\n"
-                  f"Average Bill: QAR {avg_bill:.2f}\nStaff: {current_user}")
+                  f"Average Bill: QAR {avg_bill:.2f}\nStaff: {current_user}\nधन्यवाद! फेरि आउनुहोस् 🙏")
         st.download_button("🧾 Z Report download", z_text, file_name="z-report.txt")
         opening_cash = st.number_input("💵 Opening Cash QAR", 0.0, value=0.0, key="opening_cash")
         expected_cash = opening_cash + sales.get('Cash', pd.Series(dtype=float)).sum()
