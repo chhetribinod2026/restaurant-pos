@@ -242,6 +242,7 @@ with order_tab:
                 st.session_state.waitlist.append({"Guest": wait_name, "Phone": wait_phone, "Guests": int(wait_guests)})
                 st.success(f"{wait_name} waitlist मा पर्यो, पालो {len(st.session_state.waitlist)}")
         if st.session_state.waitlist:
+            st.write(f"⏳ अनुमानित पर्खाइ: **{len(st.session_state.waitlist) * 15} मिनेट**")
             st.dataframe(pd.DataFrame(st.session_state.waitlist), hide_index=True, use_container_width=True)
             if st.button("✅ पहिलो guest लाई बोलाउनुहोस्"):
                 st.success(f"{st.session_state.waitlist.pop(0)['Guest']} लाई बोलाउनुहोस्!")
