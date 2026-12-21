@@ -431,6 +431,14 @@ with kitchen_tab:
                                   key=f"status_{i}")
             st.session_state.orders[i]["Status"] = status
             void_reason = st.selectbox("Void कारण", ["Guest ले cancel", "गल्ती order", "Item सकियो", "धेरै ढिलो"], key=f"void_reason_{i}")
+            if st.button("🔁 Repeat Order", key=f"repeat_{i}"):
+                repeat_order = dict(order)
+                repeat_order["Order"] = st.session_state.next_order
+                repeat_order["Time"] = datetime.datetime.now().strftime("%H:%M")
+                repeat_order["Status"] = "नयाँ"
+                st.session_state.orders.append(repeat_order)
+                st.session_state.next_order += 1
+                st.rerun()
             if st.button("❌ Order Void गर्नुहोस्", key=f"void_{i}"):
                 st.session_state.orders[i]["Status"] = "दिइसक्यो"
                 st.session_state.orders[i]["Note"] = (order["Note"] + " · " if order["Note"] else "") + f"VOID: {void_reason}"
