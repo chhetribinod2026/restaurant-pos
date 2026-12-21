@@ -354,8 +354,8 @@ with order_tab:
                                              key=f"item_note_input_{table}_{row['Item']}",
                                              placeholder="जस्तै: no onion, extra sauce, allergy")
                     st.session_state.carts[table][row["Item"]]["note"] = new_note
-                    chip_cols = st.columns(5)
-                    for chip_col, chip in zip(chip_cols, ["No onion", "Extra sauce", "Less spicy", "Allergy", "Hurry"]):
+                    chip_cols = st.columns(6)
+                    for chip_col, chip in zip(chip_cols, ["No onion", "Extra sauce", "Less spicy", "Allergy", "Hurry", "Birthday 🎂"]):
                         chip_col.button(chip, key=f"chip_{table}_{row['Item']}_{chip}",
                                         on_click=add_quick_note, args=(table, row["Item"], chip),
                                         use_container_width=True)
