@@ -430,6 +430,11 @@ with kitchen_tab:
                                   index=["नयाँ", "बनाउँदै", "तयार", "दिइसक्यो"].index(order["Status"]),
                                   key=f"status_{i}")
             st.session_state.orders[i]["Status"] = status
+            void_reason = st.selectbox("Void कारण", ["Guest ले cancel", "गल्ती order", "Item सकियो", "धेरै ढिलो"], key=f"void_reason_{i}")
+            if st.button("❌ Order Void गर्नुहोस्", key=f"void_{i}"):
+                st.session_state.orders[i]["Status"] = "दिइसक्यो"
+                st.session_state.orders[i]["Note"] = (order["Note"] + " · " if order["Note"] else "") + f"VOID: {void_reason}"
+                st.rerun()
 
 with bill_tab:
     if current_role not in ("Cashier", "Manager"): st.warning("यो role लाई Payment permission छैन।")
