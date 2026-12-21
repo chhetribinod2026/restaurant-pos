@@ -422,6 +422,8 @@ with kitchen_tab:
     new_count = sum(1 for order in st.session_state.orders if order.get("Status") == "नयाँ")
     st.write(f"🆕 नयाँ order: **{new_count}** · ✅ तयार: **{ready_count}**")
     components.html("<button onclick='window.parent.print()' style='width:100%;padding:12px;font-size:17px;border-radius:10px;'>🖨️ Kitchen order print</button>", height=55)
+    if st.checkbox("🔄 Kitchen auto-refresh (30 सेकेन्ड)", key="kitchen_auto_refresh"):
+        components.html("<script>setTimeout(()=>window.parent.location.reload(),30000)</script>", height=0)
     if st.button("🧹 दिइसकेको order हटाउनुहोस्"):
         st.session_state.orders = [order for order in st.session_state.orders if order.get("Status") != "दिइसक्यो"]
         st.rerun()
