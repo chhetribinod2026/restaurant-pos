@@ -92,6 +92,8 @@ if "reserved_tables" not in st.session_state:
     st.session_state.reserved_tables = set()
 if "reservations" not in st.session_state:
     st.session_state.reservations = []
+if "waitlist" not in st.session_state:
+    st.session_state.waitlist = []
 if "printed_tables" not in st.session_state:
     st.session_state.printed_tables = set()
 if "updated_tables" not in st.session_state:
@@ -230,6 +232,19 @@ with order_tab:
                 st.session_state.reservations = [r for r in st.session_state.reservations if r["Table"] != cancel_table]
                 st.session_state.reserved_tables.discard(cancel_table)
                 st.success(f"{cancel_table} reservation cancel भयो।")
+                st.rerun()
+    with st.expander("⏳ Waitlist — Table नभए पालो"):
+        wait_name = st.text_input("👤 Waitlist नाम", key="wait_name")
+        wait_phone = st.text_input("📱 Waitlist mobile", key="wait_phone")
+        wait_guests = st.number_input("👥 Waitlist कति जना?", 1, 30, value=2, key="wait_guests")
+        if st.button("Waitlist मा राख्नुहोस्"):
+            if wait_name.strip():
+                st.session_state.waitlist.append({"Guest": wait_name, "Phone": wait_phone, "Guests": int(wait_guests)})
+                st.success(f"{wait_name} waitlist मा पर्यो, पालो {len(st.session_state.waitlist)}")
+        if st.session_state.waitlist:
+            st.dataframe(pd.DataFrame(st.session_state.waitlist), hide_index=True, use_container_width=True)
+            if st.button("✅ पहिलो guest लाई बोलाउनुहोस्"):
+                st.success(f"{st.session_state.waitlist.pop(0)['Guest']} लाई बोलाउनुहोस्!")
                 st.rerun()
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
