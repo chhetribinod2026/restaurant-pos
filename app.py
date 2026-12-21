@@ -208,8 +208,10 @@ with order_tab:
             occupied = bool(st.session_state.carts.get(choice))
             label = choice.split("Table ")[-1] if "Table " in choice else choice
             status_icon = '🔵' if choice in st.session_state.printed_tables else ('🟠' if choice in st.session_state.updated_tables else ('⚪' if choice in st.session_state.reserved_tables else '🟢'))
+            table_total = sum(d["qty"] * d["price"] for d in st.session_state.carts.get(choice, {}).values())
+            amount_text = f"\nQAR {table_total:.0f}" if occupied and table_total else ""
             with grid[i % 6]:
-                if st.button(f"{status_icon} {label}", key=f"table_{choice}", use_container_width=True):
+                if st.button(f"{status_icon} {label}{amount_text}", key=f"table_{choice}", use_container_width=True):
                     st.session_state.selected_table = choice
                     st.session_state.show_menu = True
                     st.rerun()
