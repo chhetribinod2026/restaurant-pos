@@ -755,3 +755,12 @@ with pd.ExcelWriter(backup_buffer, engine="openpyxl") as writer:
     pd.DataFrame(st.session_state.sales).to_excel(writer, sheet_name="Sales", index=False)
     st.session_state.inventory.to_excel(writer, sheet_name="Inventory", index=False)
 st.download_button("💾 Backup Excel download", backup_buffer.getvalue(), file_name="pos-backup.xlsx")
+restore_file = st.file_uploader("♻️ Backup बाट Menu restore", type=["xlsx"], key="restore_backup")
+if restore_file and st.button("Menu restore गर्नुहोस्"):
+    try:
+        restored_menu = pd.read_excel(restore_file, sheet_name="Menu")
+        st.session_state.menu = restored_menu.dropna(subset=["Item"]).copy()
+        st.success("Menu restore भयो ✅")
+        st.rerun()
+    except Exception:
+        st.error("File मिलेन, Backup Excel नै हाल्नुहोस्।")
