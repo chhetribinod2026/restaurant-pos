@@ -210,7 +210,7 @@ with order_tab:
             res_search = st.text_input("🔎 Reservation खोज्नुहोस् (नाम / mobile)", key="res_search")
             if res_search:
                 st.dataframe(pd.DataFrame([r for r in st.session_state.reservations if res_search.lower() in str(r).lower()]), hide_index=True, use_container_width=True)
-            st.write("**आजका Reservation**")
+            st.write(f"**आजका Reservation: {len(st.session_state.reservations)} वटा · जम्मा Guest: {sum(r['Guests'] for r in st.session_state.reservations)} जना**")
             st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
             last_res = st.session_state.reservations[-1]
             st.markdown(f"[💬 Guest लाई WhatsApp मा confirm पठाउनुहोस्](https://wa.me/{''.join(ch for ch in last_res['Phone'] if ch.isdigit())}?text=Namaste%20{last_res['Guest']}%2C%20tapaaiko%20table%20reserved%20bhayo)")
