@@ -90,6 +90,8 @@ if "next_order" not in st.session_state:
     st.session_state.next_order = 101
 if "reserved_tables" not in st.session_state:
     st.session_state.reserved_tables = set()
+if "reservations" not in st.session_state:
+    st.session_state.reservations = []
 if "printed_tables" not in st.session_state:
     st.session_state.printed_tables = set()
 if "updated_tables" not in st.session_state:
@@ -187,6 +189,23 @@ with order_tab:
     if top1.button("🔄 Reload"):
         st.rerun()
     top2.subheader("Entrecôte Café de Paris - Msheireb · Dine-In")
+    with st.expander("🌐 Online Reservation — Table Reserve गर्नुहोस्"):
+        res_name = st.text_input("👤 Guest को नाम", key="res_name")
+        res_phone = st.text_input("📱 Mobile number", key="res_phone")
+        res_table = st.selectbox("🪑 Table छान्नुहोस्", TABLES[:-2], key="res_table")
+        res_date = st.date_input("📅 मिति", key="res_date")
+        res_time = st.time_input("🕐 समय", key="res_time")
+        res_guests = st.number_input("👥 कति जना?", 1, 30, value=2, key="res_guests")
+        if st.button("✅ Reservation Confirm गर्नुहोस्", type="primary", use_container_width=True):
+            if res_name.strip() and res_phone.strip():
+                st.session_state.reserved_tables.add(res_table)
+                st.session_state.reservations.append({"Guest": res_name, "Phone": res_phone, "Table": res_table, "Date": str(res_date), "Time": str(res_time), "Guests": int(res_guests)})
+                st.success(f"✅ {res_table} reserved भयो — {res_name}, {res_date} {res_time}, {res_guests} जना")
+            else:
+                st.error("नाम र mobile number हाल्नुहोस्।")
+        if st.session_state.reservations:
+            st.write("**आजका Reservation**")
+            st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
     if not st.session_state.get("show_menu"):
