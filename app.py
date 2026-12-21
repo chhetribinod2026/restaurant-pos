@@ -575,6 +575,10 @@ with report_tab:
         opening_cash = st.number_input("💵 Opening Cash QAR", 0.0, value=0.0, key="opening_cash")
         expected_cash = opening_cash + sales.get('Cash', pd.Series(dtype=float)).sum()
         st.metric("💰 Drawer मा हुनुपर्ने Cash", f"QAR {expected_cash:.2f}")
+        counted_cash = st.number_input("🧮 गनेको Cash QAR", 0.0, value=0.0, key="counted_cash")
+        cash_diff = counted_cash - expected_cash
+        if counted_cash > 0:
+            st.write(f"फरक: **QAR {cash_diff:.2f}** " + ("✅ मिल्यो" if abs(cash_diff) < 0.01 else "⚠️ मिलेन"))
     if st.session_state.orders:
         st.subheader("🧑‍🍳 Waiter अनुसार Order")
         waiter_counts = {}
