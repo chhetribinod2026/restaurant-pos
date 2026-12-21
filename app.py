@@ -579,6 +579,9 @@ with report_tab:
         cash_diff = counted_cash - expected_cash
         if counted_cash > 0:
             st.write(f"फरक: **QAR {cash_diff:.2f}** " + ("✅ मिल्यो" if abs(cash_diff) < 0.01 else "⚠️ मिलेन"))
+        petty_expense = st.number_input("🧾 Petty Expense / सानो खर्च QAR", 0.0, value=0.0, key="petty_expense")
+        if petty_expense > 0:
+            st.write(f"खर्चपछि drawer मा हुनुपर्ने: **QAR {expected_cash - petty_expense:.2f}**")
     if st.session_state.orders:
         st.subheader("🧑‍🍳 Waiter अनुसार Order")
         waiter_counts = {}
