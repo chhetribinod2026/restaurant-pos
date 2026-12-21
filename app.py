@@ -427,7 +427,10 @@ with kitchen_tab:
             st.write(f"**Time:** {order['Time']} · {timer_text} · **Waiter:** {order['Waiter']} · **Guests:** {order['Guests']}")
             st.write(order["Items"])
             if order["Note"]:
-                st.warning(order["Note"])
+                if "allergy" in order["Note"].lower():
+                    st.error(f"🔴 ALLERGY! {order['Note']}")
+                else:
+                    st.warning(order["Note"])
             status = st.selectbox("Status", ["नयाँ", "बनाउँदै", "तयार", "दिइसक्यो"],
                                   index=["नयाँ", "बनाउँदै", "तयार", "दिइसक्यो"].index(order["Status"]),
                                   key=f"status_{i}")
