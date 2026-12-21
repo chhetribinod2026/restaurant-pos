@@ -212,6 +212,8 @@ with order_tab:
                 st.dataframe(pd.DataFrame([r for r in st.session_state.reservations if res_search.lower() in str(r).lower()]), hide_index=True, use_container_width=True)
             st.write("**आजका Reservation**")
             st.dataframe(pd.DataFrame(st.session_state.reservations), hide_index=True, use_container_width=True)
+            last_res = st.session_state.reservations[-1]
+            st.markdown(f"[💬 Guest लाई WhatsApp मा confirm पठाउनुहोस्](https://wa.me/{''.join(ch for ch in last_res['Phone'] if ch.isdigit())}?text=Namaste%20{last_res['Guest']}%2C%20tapaaiko%20table%20reserved%20bhayo)")
             st.download_button("📥 Reservation list download", pd.DataFrame(st.session_state.reservations).to_csv(index=False), file_name="reservations.csv")
             cancel_table = st.selectbox("❌ कुन reservation cancel गर्ने?", [r["Table"] for r in st.session_state.reservations], key="cancel_res")
             if st.button("✅ Guest आयो — Table खोल्नुहोस्"):
