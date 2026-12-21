@@ -764,6 +764,7 @@ with call_tab:
 with menu_tab:
     if current_role != "Manager": st.warning("Menu setup Manager ले मात्र change गर्न सक्छ।")
     st.subheader("🍽️ Menu Setup")
+    st.write(f"जम्मा item: **{len(st.session_state.menu)}** · Available: **{int(st.session_state.menu['Available'].sum())}**")
     st.caption("Item, मूल्य र Available आफै मिलाउनुहोस्। नयाँ row पनि थप्न मिल्छ।")
     zero_price = st.session_state.menu[(st.session_state.menu["Price"] <= 0) & (st.session_state.menu["Category"] != "ZERO ITEMS")]
     if not zero_price.empty:
