@@ -589,6 +589,8 @@ with report_tab:
         if "Time" in sales.columns and len(sales):
             peak_hour = sales["Time"].astype(str).str[:2].value_counts().idxmax()
             st.write(f"⏰ सबैभन्दा busy समय: **{peak_hour}:00 बजे**")
+        payment_chart = pd.DataFrame({"Payment": ["Cash", "Card", "QR"], "QAR": [sales.get('Cash', pd.Series(dtype=float)).sum(), sales.get('Card', pd.Series(dtype=float)).sum(), sales.get('QR', pd.Series(dtype=float)).sum()]}).set_index("Payment")
+        st.bar_chart(payment_chart)
     if st.session_state.orders:
         st.subheader("🧑‍🍳 Waiter अनुसार Order")
         waiter_counts = {}
