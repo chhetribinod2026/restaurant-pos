@@ -221,6 +221,11 @@ with order_tab:
                 st.session_state.selected_table = cancel_table
                 st.session_state.show_menu = True
                 st.rerun()
+            if st.button("🚫 Guest आएन (No Show)"):
+                st.session_state.reservations = [r for r in st.session_state.reservations if r["Table"] != cancel_table]
+                st.session_state.reserved_tables.discard(cancel_table)
+                st.warning(f"{cancel_table} No Show — table खाली भयो।")
+                st.rerun()
             if st.button("Reservation Cancel गर्नुहोस्"):
                 st.session_state.reservations = [r for r in st.session_state.reservations if r["Table"] != cancel_table]
                 st.session_state.reserved_tables.discard(cancel_table)
