@@ -182,8 +182,17 @@ with order_tab:
     running_count = sum(1 for cart in st.session_state.carts.values() if cart)
     st.write(f"**All Tables** · **Running Orders: {running_count}** · **Completed Orders: {len(st.session_state.sales)}** · 🟢 Help")
     if not st.session_state.get("show_menu"):
-        st.markdown("<style>div[data-testid='stRadio']{background:#ffffff;color:#000000;border:1px solid #cccccc;border-radius:10px;padding:10px 14px}div[data-testid='stRadio'] label,div[data-testid='stRadio'] p{color:#000000 !important}</style>", unsafe_allow_html=True)
-        section = st.radio("SELECT TABLE / Section छान्नुहोस्", list(SECTIONS) + ["Takeaway / Delivery"], horizontal=True)
+        st.write("**SELECT TABLE / Section छान्नुहोस्**")
+        section_options = ["Terrace", "Section 1", "Section 2", "Takeaway / Delivery"]
+        if st.session_state.get("section_pick") not in section_options:
+            st.session_state.section_pick = "Section 1"
+        sec_cols = st.columns(len(section_options))
+        for sec_col, sec_name in zip(sec_cols, section_options):
+            label = f"● {sec_name}" if st.session_state.section_pick == sec_name else sec_name
+            if sec_col.button(label, key=f"section_{sec_name}", use_container_width=True):
+                st.session_state.section_pick = sec_name
+                st.rerun()
+        section = st.session_state.section_pick
         if section == "Takeaway / Delivery":
             choices = ["Takeaway", "Delivery"]
         else:
