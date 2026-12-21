@@ -417,6 +417,9 @@ with order_tab:
 with kitchen_tab:
     if current_role not in ("Kitchen", "Service", "Manager"): st.warning("यो role लाई Kitchen permission छैन।")
     st.subheader("👨‍🍳 Kitchen / 🍸 Bar Orders")
+    ready_count = sum(1 for order in st.session_state.orders if order.get("Status") == "तयार")
+    new_count = sum(1 for order in st.session_state.orders if order.get("Status") == "नयाँ")
+    st.write(f"🆕 नयाँ order: **{new_count}** · ✅ तयार: **{ready_count}**")
     if not st.session_state.orders:
         st.info("Kitchen मा order छैन।")
     kitchen_search = st.text_input("🔎 Order खोज्नुहोस्", placeholder="Table, waiter वा item", key="kitchen_search")
